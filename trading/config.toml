@@ -73,7 +73,8 @@ max_risk = "eleve"
 
 # --------------------------------------------------------------------------
 # Instruments
-# aliases = nom du symbole chez chaque fournisseur.
+# aliases = nom du symbole chez chaque fournisseur (mt5 : nom affiché dans le MetaTrader 5 de Deriv,
+#           à adapter si votre courtier écrit les symboles autrement, ex. « EURUSD.m »).
 # sim = paramètres du simulateur (model : volatility | boom | crash | step | jump | forex).
 # --------------------------------------------------------------------------
 
@@ -82,7 +83,7 @@ symbol = "R_75"
 name = "Volatility 75 Index"
 category = "synthetic"
 digits = 4
-aliases = { deriv = "R_75" }
+aliases = { deriv = "R_75", mt5 = "Volatility 75 Index" }
 sim = { model = "volatility", start = 38000.0, vol = 0.75 }
 
 [[instruments]]
@@ -90,7 +91,7 @@ symbol = "R_100"
 name = "Volatility 100 Index"
 category = "synthetic"
 digits = 2
-aliases = { deriv = "R_100" }
+aliases = { deriv = "R_100", mt5 = "Volatility 100 Index" }
 sim = { model = "volatility", start = 1300.0, vol = 1.0 }
 
 [[instruments]]
@@ -98,7 +99,7 @@ symbol = "1HZ10V"
 name = "Volatility 10 (1s) Index"
 category = "synthetic"
 digits = 2
-aliases = { deriv = "1HZ10V" }
+aliases = { deriv = "1HZ10V", mt5 = "Volatility 10 (1s) Index" }
 sim = { model = "volatility", start = 9400.0, vol = 0.10 }
 
 [[instruments]]
@@ -106,7 +107,7 @@ symbol = "BOOM1000"
 name = "Boom 1000 Index"
 category = "synthetic"
 digits = 4
-aliases = { deriv = "BOOM1000" }
+aliases = { deriv = "BOOM1000", mt5 = "Boom 1000 Index" }
 sim = { model = "boom", start = 12500.0, vol = 0.25, spike_every = 1000 }
 
 [[instruments]]
@@ -114,7 +115,7 @@ symbol = "CRASH1000"
 name = "Crash 1000 Index"
 category = "synthetic"
 digits = 4
-aliases = { deriv = "CRASH1000" }
+aliases = { deriv = "CRASH1000", mt5 = "Crash 1000 Index" }
 sim = { model = "crash", start = 7300.0, vol = 0.25, spike_every = 1000 }
 
 [[instruments]]
@@ -122,7 +123,7 @@ symbol = "STPRNG"
 name = "Step Index"
 category = "synthetic"
 digits = 1
-aliases = { deriv = "stpRNG" }
+aliases = { deriv = "stpRNG", mt5 = "Step Index" }
 sim = { model = "step", start = 8200.0, step = 0.1 }
 
 [[instruments]]
