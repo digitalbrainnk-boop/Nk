@@ -1,0 +1,44 @@
+# Multi-Lignes : prépare le paquet prêt à installer chez o2switch et le publie ici :
+#   https://github.com/digitalbrainnk-boop/Nk/releases/download/multi-lignes-o2switch/multi-lignes-o2switch.tar.gz
+# Le serveur l'installe avec whatsapp-multi-hub/deploy/o2switch/installer.sh (commande « lignes maj »).
+name: Multi-Lignes — paquet o2switch
+
+on:
+  push:
+    branches: [ccr-2ad928f4-gleusx]
+    paths: ["whatsapp-multi-hub/**", ".github/workflows/multi-lignes-o2switch.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: multi-lignes-o2switch
+  cancel-in-progress: true
+
+jobs:
+  paquet:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: whatsapp-multi-hub
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: whatsapp-multi-hub/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Assemblage
+        run: bash deploy/o2switch/paquet.sh "$RUNNER_TEMP/multi-lignes-o2switch.tar.gz"
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view multi-lignes-o2switch >/dev/null 2>&1 || gh release create multi-lignes-o2switch \
+            --prerelease --target "$GITHUB_SHA" --title "Multi-Lignes pour o2switch" \
+            --notes "Paquet prêt à installer avec whatsapp-multi-hub/deploy/o2switch/installer.sh, mis à jour à chaque modification de Multi-Lignes."
+          gh release upload multi-lignes-o2switch "$RUNNER_TEMP/multi-lignes-o2switch.tar.gz" --clobber

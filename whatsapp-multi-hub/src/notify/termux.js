@@ -85,6 +85,14 @@ export class TermuxNotifier {
     }
   }
 
+  reloadSettings() {
+    try {
+      this.settings = { ...this.settings, ...JSON.parse(fs.readFileSync(this.file, "utf8")) };
+    } catch {
+      // réglages par défaut
+    }
+  }
+
   bin(name) {
     return path.join(this.prefix, "bin", name);
   }

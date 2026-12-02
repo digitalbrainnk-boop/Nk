@@ -7,22 +7,55 @@ BRANCHE="${BRANCHE:-ccr-2ad928f4-gleusx}"
 DEPOT="$HOME/multi-lignes"
 APP="$DEPOT/whatsapp-multi-hub"
 
-echo "=== Installation de Multi-Lignes (3 à 10 minutes) ==="
+echo "=== Installation de Multi-Lignes (3 à 15 minutes) ==="
 # Serveur officiel de Termux en secours (les miroirs choisis au hasard sont parfois saturés).
 OFFICIEL="deb https://packages.termux.dev/apt/termux-main stable main"
-install_paquets() {
-  apt-get update -y && apt-get install -y -o Dpkg::Options::="--force-confnew" "$@"
+APT_OPTS=(-y -o Dpkg::Options::="--force-confnew" -o Dpkg::Options::="--force-confdef")
+
+# Un paquet facultatif à moitié installé (souvent ffmpeg) bloque toutes les
+# installations suivantes : on termine ce qui peut l'être, sinon on le retire.
+reparer() {
+  dpkg --configure -a >/dev/null 2>&1 && return 0
+  echo "Réparation des paquets Termux (ffmpeg incomplet retiré)…"
+  apt-get remove "${APT_OPTS[@]}" ffmpeg >/dev/null 2>&1 || dpkg --remove --force-remove-reinstreq ffmpeg >/dev/null 2>&1 || true
+  dpkg --configure -a >/dev/null 2>&1 || true
 }
-if ! install_paquets nodejs-lts git; then
+mettre_a_jour_liste() {
+  apt-get update -y && return 0
   echo "Passage au serveur officiel Termux…"
   rm -f "$PREFIX/etc/termux/chosen_mirrors"
   echo "$OFFICIEL" > "$PREFIX/etc/apt/sources.list"
-  install_paquets nodejs-lts git || install_paquets nodejs git
+  apt-get update -y
+}
+installer() { apt-get install "${APT_OPTS[@]}" "$@"; }
+node_ok() { command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 20 ]; }
+
+reparer
+mettre_a_jour_liste
+# Termux exige des paquets à jour : un Termux à moitié mis à jour donne des erreurs
+# du type « CANNOT LINK EXECUTABLE … library not found ».
+echo "Mise à jour des paquets Termux (peut prendre quelques minutes la première fois)…"
+apt-get full-upgrade "${APT_OPTS[@]}" || { reparer; apt-get full-upgrade "${APT_OPTS[@]}" || echo "⚠️  Mise à jour incomplète : on continue."; }
+
+# Indispensables : Node.js (20 ou plus — celui déjà installé est gardé) et git.
+node_ok || installer nodejs-lts || installer nodejs || { reparer; installer nodejs-lts || installer nodejs; } || true
+command -v git >/dev/null 2>&1 || installer git || { reparer; installer git; } || true
+if ! node_ok; then
+  echo "❌ Node.js n'a pas pu être installé. Dans Termux : pkg upgrade, puis relance cette installation."
+  exit 1
 fi
-# ffmpeg : pour envoyer les vocaux enregistrés dans l'app comme de vraies notes vocales
-install_paquets ffmpeg || echo "ffmpeg non installé : les vocaux partiront comme fichiers audio."
-# termux-api : pour afficher les nouveaux messages en vraies notifications Android
-install_paquets termux-api || echo "termux-api non installé : les notifications passeront par Chrome."
+echo "Node.js $(node -v) ✓"
+
+# Facultatifs : jamais bloquants.
+# termux-api : nouveaux messages en vraies notifications Android
+installer termux-api || { reparer; echo "termux-api non installé : les notifications passeront par Chrome."; }
+# ffmpeg : vocaux enregistrés dans l'app envoyés comme de vraies notes vocales
+if ! ffmpeg -version >/dev/null 2>&1; then
+  if ! installer ffmpeg || ! ffmpeg -version >/dev/null 2>&1; then
+    reparer
+    echo "ffmpeg indisponible pour l'instant : les vocaux partiront comme fichiers audio (tout le reste marche)."
+  fi
+fi
 
 if [ -d "$DEPOT/.git" ]; then
   echo "Mise à jour de l'application…"

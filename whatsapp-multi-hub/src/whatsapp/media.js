@@ -45,12 +45,13 @@ export function cleanFileName(name, fallback = "fichier") {
   return clean || fallback;
 }
 
+const FFMPEG = () => process.env.FFMPEG_PATH || "ffmpeg";
 let ffmpegAvailable;
 /** ffmpeg sert à convertir les vocaux enregistrés dans l'app au format WhatsApp (OGG/Opus). */
 export function hasFfmpeg() {
   if (ffmpegAvailable === undefined) {
     try {
-      ffmpegAvailable = spawnSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }).status === 0;
+      ffmpegAvailable = spawnSync(FFMPEG(), ["-version"], { stdio: "ignore", timeout: 5000 }).status === 0;
     } catch {
       ffmpegAvailable = false;
     }
@@ -62,7 +63,7 @@ export function hasFfmpeg() {
 export function convertToVoiceNote(input, output) {
   return new Promise((resolve, reject) => {
     const args = ["-y", "-i", input, "-vn", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "32k", "-application", "voip", output];
-    const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(FFMPEG(), args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
     child.stderr.on("data", (chunk) => {
       stderr = (stderr + chunk).slice(-2000);

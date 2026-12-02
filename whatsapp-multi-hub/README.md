@@ -28,8 +28,9 @@ Ce que WhatsApp ne permet pas aux appareils connectés de cette façon, et que l
   - le dossier `data/` est supprimé ;
   - le serveur reste éteint très longtemps (plusieurs semaines) : WhatsApp finit par retirer les appareils inactifs.
 
-Pour que l'application tourne **en permanence**, deux possibilités :
+Pour que l'application tourne **en permanence**, trois possibilités :
 
+0. **Chez o2switch** (recommandé, voir « Installer maintenant ») : toujours allumé, rien ne dépend de ton téléphone.
 1. **Sur un téléphone Android** (Termux) : avec l'application **Termux:Boot**, elle redémarre seule quand le téléphone se rallume (voir ci-dessous). Le téléphone doit rester allumé et connecté.
 2. **Sur un serveur Linux (VPS)**, la solution la plus stable : il ne s'éteint jamais, et tu installes l'application sur ton téléphone depuis son adresse HTTPS (voir « Serveur Linux allumé en permanence »).
 
@@ -37,7 +38,28 @@ Pour que l'application tourne **en permanence**, deux possibilités :
 
 ## Installer maintenant
 
-### Sur ton téléphone Android (le serveur tourne sur le téléphone)
+### Chez o2switch (recommandé : toujours allumé, indépendant du téléphone)
+
+Le serveur tourne en permanence chez o2switch, comme tes autres applications. Ton téléphone n'a plus que l'application : si tu le fermes, l'éteins ou le redémarres, tes lignes restent connectées et continuent de recevoir les messages.
+
+1. cPanel → **Sous-domaines** : crée par exemple `lignes.tondomaine.com`.
+2. cPanel → **Terminal**, colle cette ligne puis Entrée :
+   ```
+   curl -fsSL https://raw.githubusercontent.com/digitalbrainnk-boop/Nk/ccr-2ad928f4-gleusx/whatsapp-multi-hub/deploy/o2switch/installer.sh | bash
+   ```
+   Il demande l'adresse (`lignes.tondomaine.com`), installe ffmpeg pour les vocaux et programme un réveil automatique toutes les 3 minutes.
+3. cPanel → **Setup Node.js App** → **Create Application** : Node.js 22 (la plus récente), mode Production, *Application root* `multi-lignes`, *Application URL* ton sous-domaine, *Startup file* `app.js` → **Create** (pas besoin de « Run NPM Install »).
+4. Ouvre un **nouveau** Terminal et tape `lignes lien`. Ouvre le lien obtenu sur ton téléphone (dans Chrome), puis **Installer l'application**.
+5. Dans l'application : Réglages → Notifications → **Activer**, puis Réglages → Sécurité → code de verrouillage.
+6. Relie tes lignes (onglet Lignes). Depuis le téléphone du compte lui-même, choisis « Connecter par code ».
+
+Commandes dans le Terminal cPanel : `lignes lien`, `lignes etat`, `lignes journal`, `lignes relancer`, `lignes maj`, `lignes retour`, `lignes sauvegarde`.
+
+**Tu passes de Termux à o2switch ?** Avant de relier tes lignes chez o2switch, dans l'ancienne application (Termux) : onglet Lignes → **Délier** chaque ligne. Puis dans Termux : `lignes stop` et `rm -f ~/.termux/boot/multi-lignes`. Une même ligne ne doit être reliée qu'à un seul serveur à la fois.
+
+**Pourquoi c'est solide** : chez o2switch, l'hébergeur peut relancer l'application à tout moment (mise à jour, maintenance). Une seule copie se connecte à WhatsApp à la fois (verrou), la suivante reprend les lignes **sans QR** dès que la précédente s'arrête, et le réveil automatique la redémarre si elle s'est endormie. Les messages arrivés pendant ces quelques secondes sont livrés à la reconnexion.
+
+### Sur ton téléphone Android avec Termux (le serveur tourne sur le téléphone)
 
 1. Installe **Termux** depuis F-Droid : https://f-droid.org/packages/com.termux/ (pas la version du Play Store).
 2. Ouvre Termux, colle cette ligne puis Entrée :
@@ -150,12 +172,14 @@ whatsapp-multi-hub/
 ├── DEMARRER-Mac.command       # Mac : double-clic
 ├── installer-android.sh       # Android (Termux) : installation, commande « lignes », démarrage auto
 ├── deploy/multi-lignes.service # serveur Linux : service systemd
+├── deploy/o2switch/           # o2switch : installateur, démarrage Passenger (app.js), commande « lignes »
 ├── package.json   .env.example   capacitor.config.json
 ├── scripts/copy-vendor.js     # copie le client Socket.io dans public/vendor
 ├── scripts/termux-run.sh      # relance automatique du serveur en cas de plantage
 ├── scripts/notification-action.js # « Répondre » / « Marquer comme lu » depuis une notification
 ├── src/
 │   ├── server.js              # démarrage, lien de connexion, arrêt propre
+│   ├── leader.js              # une seule copie connectée à WhatsApp (hébergeur qui redémarre)
 │   ├── app.js                 # Express (API + PWA) + Socket.io
 │   ├── config.js  logger.js  errors.js
 │   ├── http/auth.js           # jeton (REST + Socket.io), blocage après 10 erreurs

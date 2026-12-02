@@ -8,7 +8,7 @@ export class ApiError extends Error {
 }
 
 export function createApi(getConfig) {
-  async function request(method, path, body) {
+  async function request(method, path, body, attempt = 0) {
     const { base, token } = getConfig();
     if (!base) throw new ApiError(0, "no_server", "Adresse du serveur non renseignée (Réglages).");
     let res;
@@ -25,6 +25,11 @@ export function createApi(getConfig) {
       throw new ApiError(0, "network", "Serveur injoignable. Vérifie ta connexion ou l'adresse du serveur.");
     }
     if (res.status === 204) return null;
+    // 503 « starting » : l'hébergeur redémarre l'application, la requête n'a pas été traitée.
+    if (res.status === 503 && attempt < 5) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      return request(method, path, body, attempt + 1);
+    }
     let data = null;
     try {
       data = await res.json();

@@ -46,6 +46,16 @@ export class PushService {
     this.save();
   }
 
+  /** Relit les abonnements enregistrés (par une autre copie de l'application). */
+  reload() {
+    try {
+      const data = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      if (data.publicKey === this.data.publicKey) this.data.subscriptions = data.subscriptions ?? [];
+    } catch {
+      // fichier absent : rien à relire
+    }
+  }
+
   get publicKey() {
     return this.data.publicKey;
   }

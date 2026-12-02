@@ -1,9 +1,11 @@
 // Connexion Socket.io. Le client n'écoute qu'UNE ligne à la fois : changer de
 // ligne fait quitter la salle de l'ancienne côté serveur.
 export function createRealtime({ base, token, handlers }) {
+  // Connexion par requêtes HTTP d'abord, puis passage au WebSocket quand l'hébergeur
+  // le permet (o2switch/Apache peut le refuser : la connexion fonctionne quand même).
   const socket = window.io(base, {
     auth: { token },
-    transports: ["websocket", "polling"],
+    transports: ["polling", "websocket"],
     reconnectionDelayMax: 10000,
   });
   let selected = null;
@@ -20,6 +22,8 @@ export function createRealtime({ base, token, handlers }) {
   socket.on("connect_error", (err) => {
     handlers.status("offline");
     if (err.message === "unauthorized" || err.message === "too_many_attempts") handlers.unauthorized(err.data?.message);
+    // Serveur en plein redémarrage : refus volontaire et temporaire, on réessaie.
+    else if (err.message === "starting") setTimeout(() => socket.connect(), 3000);
   });
 
   const events = ["sessions:list", "session:update", "session:removed", "message:new", "message:update", "chat:update", "chats:reset"];

@@ -1,10 +1,12 @@
 // Démarrage du serveur : « npm start » ou « node server.js ».
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import dotenv from "dotenv";
 import { createApp } from "./app.js";
 import { ROOT_DIR, loadConfig } from "./config.js";
+import { createLeader } from "./leader.js";
 import { createLogger } from "./logger.js";
 import { SessionManager } from "./whatsapp/SessionManager.js";
 
@@ -23,17 +25,27 @@ const logger = createLogger(config.logLevel);
 process.on("unhandledRejection", (err) => {
   logger.error({ err }, "Promesse rejetée non gérée");
 });
+// Une erreur imprévue isolée (ex. dans la bibliothèque WhatsApp) ne doit pas couper
+// toutes les lignes : on la note et on continue. Seule une rafale d'erreurs relance.
+const crashes = [];
 process.on("uncaughtException", (err) => {
-  logger.fatal({ err }, "Exception non gérée : arrêt (relance automatique conseillée via pm2/systemd)");
-  try {
-    shutdown(1);
-  } catch {
-    process.exit(1);
+  logger.error({ err }, "Erreur imprévue (l'application continue)");
+  const now = Date.now();
+  crashes.push(now);
+  while (crashes.length && now - crashes[0] > 5 * 60_000) crashes.shift();
+  if (crashes.length >= 10) {
+    logger.fatal("Trop d'erreurs graves en peu de temps : redémarrage.");
+    try {
+      shutdown(1);
+    } catch {
+      process.exit(1);
+    }
   }
 });
 
 const manager = new SessionManager({ config, logger });
-const { server, io, loginCodes, notifier } = createApp({ config, manager, logger });
+const leader = createLeader({ dataDir: config.dataDir, logger });
+const { server, io, loginCodes, notifier, push } = createApp({ config, manager, logger, isLeader: leader.isLeader });
 
 let stopping = false;
 function shutdown(code = 0) {
@@ -45,6 +57,7 @@ function shutdown(code = 0) {
   } catch (err) {
     logger.error({ err }, "Erreur pendant l'arrêt des lignes");
   }
+  leader.release();
   io.close();
   server.close(() => process.exit(code));
   setTimeout(() => process.exit(code), 3000).unref();
@@ -85,9 +98,22 @@ function openInBrowser(url) {
   }
 }
 
-// On charge les lignes, mais on ne les reconnecte qu'une fois le port obtenu :
-// si l'application tourne déjà, cette 2e copie s'arrête sans couper les lignes de la 1re.
-await manager.init({ resume: false });
+/**
+ * Au moment de devenir la copie active : relit sur le disque ce que la copie
+ * précédente a pu changer (jeton, abonnements aux notifications, réglages).
+ */
+function refreshFromDisk() {
+  if (!["env", "override"].includes(config.apiTokenSource)) {
+    try {
+      const token = fs.readFileSync(config.apiTokenFile, "utf8").trim();
+      if (token) config.apiToken = token;
+    } catch {
+      // jeton absent : on garde celui en mémoire
+    }
+  }
+  push.reload();
+  notifier.reloadSettings();
+}
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
@@ -101,8 +127,14 @@ server.on("error", (err) => {
 });
 
 server.listen(config.port, config.host, () => {
-  const { port } = server.address();
-  manager.resumeLinked();
+  // Chez o2switch (Passenger), l'adresse d'écoute est un fichier, pas un port.
+  const address = server.address();
+  const port = address && typeof address === "object" ? address.port : config.port;
+  // Les lignes ne sont chargées et reconnectées que par la copie active (voir leader.js).
+  leader.whenLeader(async () => {
+    refreshFromDisk();
+    await manager.init({ resume: true });
+  });
   // Dans Termux : vérifie tout de suite que les notifications Android fonctionnent.
   if (notifier.installed) {
     notifier.check({ force: true }).then((ok) => {
@@ -120,7 +152,8 @@ server.listen(config.port, config.host, () => {
 
   // Lien à usage unique : le vrai jeton n'apparaît jamais dans une adresse.
   const code = loginCodes.issue();
-  const link = (host) => `http://${host}:${port}/#login=${code}`;
+  const publicUrl = (process.env.PUBLIC_URL || "").replace(/\/+$/, "");
+  const link = (host) => (publicUrl && host === "localhost" ? `${publicUrl}/#login=${code}` : `http://${host}:${port}/#login=${code}`);
   const lines = [
     "",
     "  ✅ Multi-Lignes est prêt.",
@@ -135,12 +168,12 @@ server.listen(config.port, config.host, () => {
   }
   lines.push(
     "",
-    "  Besoin d'un nouveau lien ? Dans Termux, tape :  lignes",
-    "  Laisse cette fenêtre ouverte ; Ctrl + C pour arrêter.",
+    "  Besoin d'un nouveau lien ? Tape :  lignes lien   (ou « lignes » dans Termux)",
+    ...(publicUrl ? [] : ["  Laisse cette fenêtre ouverte ; Ctrl + C pour arrêter."]),
     "",
   );
   console.log(lines.join("\n"));
-  logger.info(`Serveur à l'écoute sur ${config.host}:${port}`);
+  logger.info(publicUrl ? `Serveur prêt : ${publicUrl}` : `Serveur à l'écoute sur ${config.host}:${port}`);
 
   if (process.env.OPEN_BROWSER === "1") openInBrowser(link("localhost"));
 });

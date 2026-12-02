@@ -1,0 +1,6 @@
+{
+  "name": "multi-lignes-o2switch",
+  "private": true,
+  "description": "Démarrage de Multi-Lignes chez o2switch (le code est dans « actuelle »)",
+  "type": "commonjs"
+}

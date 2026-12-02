@@ -83,7 +83,11 @@ function errorHandler(logger) {
   };
 }
 
-export function createApp({ config, manager, logger, push: pushService, notifier: termuxNotifier }) {
+/**
+ * @param {object} opts
+ * @param {() => boolean} [opts.isLeader] vrai si cette copie gère les lignes (voir leader.js)
+ */
+export function createApp({ config, manager, logger, push: pushService, notifier: termuxNotifier, isLeader = () => true }) {
   // Le jeton est relu à chaque requête : il peut être changé depuis l'application.
   const auth = createAuth({ getToken: () => config.apiToken, logger });
   const links = createMediaLinks(() => config.apiToken);
@@ -93,6 +97,18 @@ export function createApp({ config, manager, logger, push: pushService, notifier
   app.disable("x-powered-by");
   if (config.trustProxy) app.set("trust proxy", config.trustProxy);
   app.use(securityHeaders);
+
+  // Copie en attente (redémarrage en cours chez l'hébergeur) : on fait patienter le
+  // client au lieu de lui montrer des lignes vides. Il réessaie tout seul.
+  const starting = (res) =>
+    res
+      .status(503)
+      .set("Retry-After", "3")
+      .json({ error: { code: "starting", message: "L'application redémarre, un instant…" } });
+  app.use(["/api", "/media"], (req, res, next) => {
+    if (req.path === "/health" || isLeader()) return next();
+    starting(res);
+  });
   const server = http.createServer(app);
   // Notifications Android natives (Termux:API), avant les notifications Chrome.
   const notifier =
@@ -163,6 +179,7 @@ export function createApp({ config, manager, logger, push: pushService, notifier
     }),
   );
 
+  io.use((socket, next) => (isLeader() ? next() : next(Object.assign(new Error("starting"), { data: { message: "L'application redémarre, un instant…" } }))));
   attachRealtime(io, manager, { auth, logger, links });
 
   // Nouveau message reçu : notification Android (Termux), sinon notification Chrome.
