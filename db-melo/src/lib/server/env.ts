@@ -14,6 +14,11 @@ export const config = {
   kieKey: () => str("KIE_API_KEY"),
   /** Adresses Kie (modifiables pour un proxy ou des tests). */
   kieApiBase: () => (str("KIE_API_BASE") || "https://api.kie.ai/api/v1").replace(/\/+$/, ""),
+  /** Relais SongAPI (songapi.dev) : compose quand Kie est indisponible. Vide = pas de relais. */
+  songApiKey: () => str("SONGAPI_API_KEY"),
+  songApiBase: () => (str("SONGAPI_API_BASE") || "https://api.songapi.dev/v1").replace(/\/+$/, ""),
+  /** Essais seulement : accepte une clé SongAPI de test (morceaux d'exemple). */
+  songApiAllowSandbox: () => str("SONGAPI_ALLOW_SANDBOX") === "true",
   kieUploadBase: () => (str("KIE_UPLOAD_BASE") || "https://kieai.redpandaai.co").replace(/\/+$/, ""),
   sunoModel: () => (str("KIE_SUNO_MODEL") || "V6") as KieSunoModel,
   /** Modèle de secours : si Kie refuse le modèle principal, et pour les relances après un échec. */

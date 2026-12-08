@@ -156,6 +156,19 @@ tester() {
     else echo "❌ Kie.ai : clé refusée ($(echo "$r" | json msg))"; fi
   else echo "⚪ Kie.ai : pas de clé (mode démo : musique d'essai synthétisée)"; fi
 
+  # Relais SongAPI : une demande volontairement incomplète, refusée sans rien coûter, suffit à tester la clé.
+  k=$(lire SONGAPI_API_KEY)
+  if [ -n "$k" ]; then
+    r=$(curl -s -m 20 -o /dev/null -w "%{http_code}" -X POST https://api.songapi.dev/v1/generate \
+      -H "Authorization: Bearer $k" -H "Content-Type: application/json" -d '{}')
+    case "$r" in
+      400) echo "✅ SongAPI : clé valide — prend le relais si Kie tombe" ;;
+      000) echo "❌ SongAPI : $HORS_LIGNE" ;;
+      401 | 403) echo "❌ SongAPI : clé refusée (code $r)" ;;
+      *) echo "⚠️  SongAPI : réponse inattendue (code $r)" ;;
+    esac
+  else echo "⚪ SongAPI : pas de clé (pas de relais si Kie tombe)"; fi
+
   k=$(lire ANTHROPIC_API_KEY)
   if [ -n "$k" ]; then
     r=$(curl -s -m 20 -o /dev/null -w "%{http_code}" https://api.anthropic.com/v1/models -H "x-api-key: $k" -H "anthropic-version: 2023-06-01")
@@ -376,6 +389,7 @@ menu() {
   echo "=== DB.Mélo : mes clés API ==="
   ligne 1 "Kie.ai (Suno)" "$(etat KIE_API_KEY)"
   ligne 2 "Claude (facultatif)" "$(etat ANTHROPIC_API_KEY)"
+  ligne r "SongAPI (relais)" "$(etat SONGAPI_API_KEY)"
   ligne 3 "Chariow (paiement)" "$(etat CHARIOW_API_KEY)"
   ligne 4 "Flutterwave" "$(etat FLUTTERWAVE_SECRET_KEY)"
   ligne 5 "Stripe (cartes)" "$(etat STRIPE_SECRET_KEY)"
@@ -401,6 +415,7 @@ while true; do
   case "$choix" in
     1) demander KIE_API_KEY "Clé Kie.ai (kie.ai > API Keys) :" ;;
     2) demander ANTHROPIC_API_KEY "Clé Claude (console.anthropic.com > API Keys, commence par sk-ant-) :" ;;
+    r | R) demander SONGAPI_API_KEY "Clé SongAPI (songapi.dev > API Keys), relais si Kie tombe — la clé de production, pas celle de test :" ;;
     3)
       demander CHARIOW_API_KEY "Chariow — Clé API (Paramètres > API, commence par sk_) :"
       demander CHARIOW_PRODUCT_ID "Chariow — Identifiant du produit « Chanson » (commence par prd_) :" texte
