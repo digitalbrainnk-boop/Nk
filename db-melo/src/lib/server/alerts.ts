@@ -137,11 +137,11 @@ export async function alertNoCredit(song: SongRecord, base: string): Promise<voi
   );
 }
 
-const RELAY_ALERT = "relais-songapi";
+const RELAY_ALERT = "relais-omniakey";
 /** Pendant une panne de Kie, un e-mail toutes les 6 heures au plus, quel que soit le nombre de chansons. */
 const RELAY_REMINDER_MS = 6 * 3600_000;
 
-/** Kie était indisponible : SongAPI a composé à sa place. */
+/** Kie était indisponible : OmniaKey a composé à sa place. */
 export async function alertRelay(reason: string): Promise<void> {
   const now = Date.now();
   if (!(await alerts.get(RELAY_ALERT))) await alerts.put({ id: RELAY_ALERT, low: false, lastAlertAt: 0 });
@@ -153,15 +153,16 @@ export async function alertRelay(reason: string): Promise<void> {
   });
   if (!send) return;
   await emailOwner(
-    `⚠️ ${BRAND.name} : Kie indisponible, SongAPI a pris le relais`,
+    `⚠️ ${BRAND.name} : Kie indisponible, OmniaKey a pris le relais`,
     [
       "Bonjour,",
       "",
       `Kie.ai n'a pas pu composer une chanson : ${oneLine(reason)}`,
-      "SongAPI l'a composée à sa place : le client n'a rien remarqué.",
+      "OmniaKey l'a composée à sa place : le client n'a rien remarqué.",
       "",
-      "Vérifie ton compte Kie (crédit, clé) sur https://kie.ai, et ton crédit SongAPI sur https://songapi.dev.",
-      "Pendant la panne, les chansons composées par SongAPI n'ont pas de karaoké mot à mot ni de WAV.",
+      "Vérifie ton compte Kie (crédit, clé) sur https://kie.ai, et ton crédit OmniaKey sur https://omniakey.com.",
+      "Le relais coûte plus cher que Kie (environ 0,40 $ par version, soit 0,80 $ par chanson) :",
+      "pense à remettre Kie en état. Pendant le relais, pas de karaoké mot à mot ni de WAV.",
       "",
       "Tu recevras au plus un e-mail toutes les 6 heures tant que le relais est utilisé.",
       signature(),

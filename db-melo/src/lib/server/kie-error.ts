@@ -1,4 +1,4 @@
-// Erreur d'un fournisseur musical (Kie, ou SongAPI en relais), avec son code quand il y en a un.
+// Erreur d'un fournisseur musical (Kie, ou OmniaKey en relais), avec son code quand il y en a un.
 export class KieError extends Error {
   constructor(
     message: string,

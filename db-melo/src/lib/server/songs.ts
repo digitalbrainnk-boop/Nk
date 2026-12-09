@@ -17,6 +17,7 @@ import { config, isPublicUrl } from "./env";
 import { HttpError } from "./http";
 import { randomId } from "./ids";
 import * as kie from "./kie";
+import { isOmniaKey } from "./omniakey";
 import { coverChoices, effectiveCoverChoice } from "./cover-choice";
 import { coverPrompt } from "./cover-prompt";
 import { gifts, payments, songs, uploads } from "./store";
@@ -107,11 +108,11 @@ export async function startGeneration(id: string, base: string): Promise<SongRec
   const opts = { model, callbackUrl: (v: VariantId) => callbackUrl(base, id, v, "music"), uploadUrl };
   const start = async (arrangement: Arrangement) => {
     try {
-      return await kie.startSunoTask(buildKieRequest(claimed.config, arrangement, opts));
+      return await kie.startSunoTask(buildKieRequest(claimed.config, arrangement, opts), { takes: arrangement === "both" ? 2 : 1 });
     } catch (e) {
       if (model === fallback || !kie.isModelRejection(e)) throw e;
       console.warn(`[DB.Mélo] Suno ${model} refusé (${(e as Error).message}) : nouvel essai en ${fallback}.`);
-      return kie.startSunoTask(buildKieRequest(claimed.config, arrangement, { ...opts, model: fallback }));
+      return kie.startSunoTask(buildKieRequest(claimed.config, arrangement, { ...opts, model: fallback }), { takes: arrangement === "both" ? 2 : 1 });
     }
   };
   // Mode « takes » : une seule composition, dont les deux prises deviennent les versions 1 et 2.
@@ -282,6 +283,16 @@ export async function refreshSong(id: string, opts: { force?: boolean; base?: st
   });
   // Le crédit est débité pendant la composition : on le relit une fois la chanson livrée.
   if (finished) watchCredit(() => checkKieCredit());
+  // Relais OmniaKey : les morceaux ne restent que 3 jours chez lui, copie locale dès la livraison.
+  if (updated?.payment.status === "paid") {
+    for (const v of VARIANTS) {
+      const variant = updated.variants[v];
+      if (patches[v]?.status !== "SUCCESS" || !variant.taskId || !isOmniaKey(variant.taskId)) continue;
+      variant.tracks.forEach((_, take) => {
+        void import("./audio").then((a) => a.fullAudio(updated, v, take)).catch((e) => console.warn(`[DB.Mélo] Copie OmniaKey ${id}/${v} :`, (e as Error).message));
+      });
+    }
+  }
   return updated;
 }
 

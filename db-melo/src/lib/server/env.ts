@@ -14,11 +14,10 @@ export const config = {
   kieKey: () => str("KIE_API_KEY"),
   /** Adresses Kie (modifiables pour un proxy ou des tests). */
   kieApiBase: () => (str("KIE_API_BASE") || "https://api.kie.ai/api/v1").replace(/\/+$/, ""),
-  /** Relais SongAPI (songapi.dev) : compose quand Kie est indisponible. Vide = pas de relais. */
-  songApiKey: () => str("SONGAPI_API_KEY"),
-  songApiBase: () => (str("SONGAPI_API_BASE") || "https://api.songapi.dev/v1").replace(/\/+$/, ""),
-  /** Essais seulement : accepte une clé SongAPI de test (morceaux d'exemple). */
-  songApiAllowSandbox: () => str("SONGAPI_ALLOW_SANDBOX") === "true",
+  /** Relais OmniaKey (omniakey.com) : compose quand Kie est indisponible. Vide = pas de relais. */
+  omniaKeyKey: () => str("OMNIAKEY_API_KEY"),
+  omniaKeyBase: () => (str("OMNIAKEY_API_BASE") || "https://api.omniakey.com/v1").replace(/\/+$/, ""),
+  omniaKeyModel: () => str("OMNIAKEY_SUNO_MODEL") || "suno-v6",
   kieUploadBase: () => (str("KIE_UPLOAD_BASE") || "https://kieai.redpandaai.co").replace(/\/+$/, ""),
   sunoModel: () => (str("KIE_SUNO_MODEL") || "V6") as KieSunoModel,
   /** Modèle de secours : si Kie refuse le modèle principal, et pour les relances après un échec. */

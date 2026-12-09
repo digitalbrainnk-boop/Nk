@@ -7,10 +7,10 @@
 //   POST /api/v1/jobs/createTask · GET /api/v1/jobs/recordInfo (images)
 //   POST https://kieai.redpandaai.co/api/file-stream-upload (fichiers publics temporaires)
 //   GET  /api/v1/chat/credit                    → data = crédit restant (gratuit)
-// Si Kie est en panne, en maintenance ou à court de crédit, SongAPI compose à sa place (songapi.ts).
+// Si Kie est en panne, en maintenance ou à court de crédit, OmniaKey compose à sa place (omniakey.ts).
 import { config } from "./env";
 import { KieError } from "./kie-error";
-import { getSongApiTask, isSongApiTask, startSongApiTask } from "./songapi";
+import { getOmniaKeyTask, isOmniaKey, startOmniaKeyTask } from "./omniakey";
 import type { AlignedWord, KieGenerationRequest, KieRecordInfo } from "../types";
 
 export { KieError };
@@ -66,17 +66,18 @@ const RELAY_CODES = new Set([401, 402, 429, 430, 455]);
 
 function shouldRelay(e: unknown, req: KieGenerationRequest): boolean {
   // Le relais ne sait pas composer d'après un morceau de référence (upload-cover).
-  if (!config.songApiKey() || req.uploadUrl) return false;
+  if (!config.omniaKeyKey() || req.uploadUrl) return false;
   if (!(e instanceof KieError)) return true;
   return e.code === undefined || RELAY_CODES.has(e.code) || e.code >= 500;
 }
 
 /**
  * Lance une création Suno (Custom Generation, ou upload-cover si `uploadUrl` est fourni) chez Kie ;
- * si Kie est indisponible et qu'une clé SongAPI est configurée, SongAPI compose à sa place.
+ * si Kie est indisponible et qu'une clé OmniaKey est configurée, OmniaKey compose à sa place.
+ * `takes` : nombre de versions attendues de cette composition (Kie en donne toujours 2 ; OmniaKey une par demande).
  * Un refus du modèle par Kie n'est pas relayé : DB.Mélo réessaie d'abord chez Kie avec le modèle de secours.
  */
-export async function startSunoTask(req: KieGenerationRequest): Promise<string> {
+export async function startSunoTask(req: KieGenerationRequest, opts: { takes?: number } = {}): Promise<string> {
   try {
     const path = req.uploadUrl ? "/generate/upload-cover" : "/generate";
     const data = await kie<{ taskId?: string }>(path, { method: "POST", body: req });
@@ -85,26 +86,26 @@ export async function startSunoTask(req: KieGenerationRequest): Promise<string> 
   } catch (e) {
     if (!shouldRelay(e, req)) throw e;
     try {
-      const taskId = await startSongApiTask(req);
-      console.warn(`[DB.Mélo] Kie indisponible (${(e as Error).message}) : SongAPI compose à sa place.`);
+      const taskId = await startOmniaKeyTask(req, opts.takes ?? 2);
+      console.warn(`[DB.Mélo] Kie indisponible (${(e as Error).message}) : OmniaKey compose à sa place.`);
       void import("./alerts").then((a) => a.alertRelay((e as Error).message)).catch(() => {});
       return taskId;
     } catch (relayError) {
-      console.warn(`[DB.Mélo] Relais SongAPI impossible : ${(relayError as Error).message}`);
+      console.warn(`[DB.Mélo] Relais OmniaKey impossible : ${(relayError as Error).message}`);
       throw e;
     }
   }
 }
 
 export async function getSunoTask(taskId: string): Promise<KieRecordInfo> {
-  if (isSongApiTask(taskId)) return getSongApiTask(taskId);
+  if (isOmniaKey(taskId)) return getOmniaKeyTask(taskId);
   const data = await kie<KieRecordInfo>(`/generate/record-info?taskId=${encodeURIComponent(taskId)}`);
   return { ...data, status: String(data?.status || "PENDING").toUpperCase() as KieRecordInfo["status"] };
 }
 
 export async function getTimestampedLyrics(taskId: string, audioId: string): Promise<{ words: AlignedWord[]; waveform: number[] }> {
   // Chanson composée par le relais : karaoké estimé dans le navigateur.
-  if (isSongApiTask(taskId)) return { words: [], waveform: [] };
+  if (isOmniaKey(taskId)) return { words: [], waveform: [] };
   const data = await kie<{ alignedWords?: AlignedWord[]; waveformData?: number[] }>("/generate/get-timestamped-lyrics", {
     method: "POST",
     body: { taskId, audioId },
@@ -116,7 +117,7 @@ export async function getTimestampedLyrics(taskId: string, audioId: string): Pro
 }
 
 export async function startWavTask(taskId: string, audioId: string, callBackUrl: string): Promise<string> {
-  if (isSongApiTask(taskId)) throw new KieError("Le WAV n'est pas disponible pour une chanson composée par le relais.");
+  if (isOmniaKey(taskId)) throw new KieError("Le WAV n'est pas disponible pour une chanson composée par le relais.");
   const data = await kie<{ taskId?: string }>("/wav/generate", { method: "POST", body: { taskId, audioId, callBackUrl } });
   if (!data?.taskId) throw new KieError("La conversion WAV n'a pas démarré.");
   return data.taskId;

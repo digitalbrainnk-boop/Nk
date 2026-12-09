@@ -8,6 +8,7 @@ import { loadCover } from "./cover";
 import { config } from "./env";
 import { HttpError } from "./http";
 import { DEMO_DURATION } from "./songs";
+import { freshOmniaKeyUrl, isOmniaKey } from "./omniakey";
 import { files } from "./store";
 
 export interface AudioPayload {
@@ -29,6 +30,10 @@ function demo(song: SongRecord, variant: VariantId, take: number, seconds: numbe
 }
 
 async function download(url: string, init?: RequestInit): Promise<Response> {
+  // Morceau composé par le relais OmniaKey : lien signé frais, valable une heure.
+  if (isOmniaKey(url)) url = await freshOmniaKeyUrl(url).catch(() => {
+    throw new HttpError(502, "Le fichier audio est momentanément indisponible.");
+  });
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
   if (!res.ok && res.status !== 206) throw new HttpError(502, "Le fichier audio est momentanément indisponible.");
   return res;
