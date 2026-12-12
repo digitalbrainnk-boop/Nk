@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVE_PLANS, CARD_CURRENCIES, COUNTRIES, CURRENCIES, guessCountry, OPERATORS, SONG_PRICES, validPhone } from "@/lib/constants";
+import { ACTIVE_PLANS, CARD_CURRENCIES, COUNTRIES, CURRENCIES, guessCountry, OPERATORS, SONG_PRICES, validPhone, VIDEO_PRICES } from "@/lib/constants";
 import { formatPrice, toMinor } from "@/lib/pricing";
 import { chariowSignature } from "@/lib/server/payments/chariow";
 import { cinetpayToken } from "@/lib/server/payments/cinetpay";
@@ -8,20 +8,27 @@ import { fedapaySignature } from "@/lib/server/payments/fedapay";
 import { paystackSignature } from "@/lib/server/payments/paystack";
 import type { PaymentRecord, SongRecord } from "@/lib/types";
 
-const KEYS = ["CHARIOW_API_KEY", "CHARIOW_PRODUCT_ID", "CHARIOW_PULSE_SECRET", "FEDAPAY_SECRET_KEY", "FEDAPAY_WEBHOOK_SECRET", "CINETPAY_API_KEY", "CINETPAY_SITE_ID", "CINETPAY_SECRET_KEY", "STRIPE_SECRET_KEY", "PAYSTACK_SECRET_KEY", "FLUTTERWAVE_SECRET_KEY", "ALLOW_DEMO_PAYMENTS"];
+const KEYS = ["CHARIOW_API_KEY", "CHARIOW_PRODUCT_ID", "CHARIOW_PRODUCT_ID_VIDEO", "CHARIOW_PULSE_SECRET", "FEDAPAY_SECRET_KEY", "FEDAPAY_WEBHOOK_SECRET", "CINETPAY_API_KEY", "CINETPAY_SITE_ID", "CINETPAY_SECRET_KEY", "STRIPE_SECRET_KEY", "PAYSTACK_SECRET_KEY", "FLUTTERWAVE_SECRET_KEY", "ALLOW_DEMO_PAYMENTS"];
 const clearKeys = () => KEYS.forEach((k) => vi.stubEnv(k, ""));
 
 describe("tarif", () => {
-  it("une chanson coûte 1 200 FCFA, une seule offre en vente", () => {
+  it("une chanson coûte 1 200 FCFA, 2 500 FCFA avec la vidéo lyrique", () => {
     expect(SONG_PRICES.XOF).toBe(1200);
     expect(SONG_PRICES.XAF).toBe(1200);
-    expect(ACTIVE_PLANS.map((p) => p.id)).toEqual(["essentiel"]);
+    expect(VIDEO_PRICES.XOF).toBe(2500);
+    expect(VIDEO_PRICES.XAF).toBe(2500);
+    expect(ACTIVE_PLANS.map((p) => [p.id, p.prices.XOF])).toEqual([
+      ["essentiel", 1200],
+      ["video", 2500],
+    ]);
     expect(formatPrice(1200, "XOF").replace(/\s/g, " ")).toBe("1 200 FCFA");
     expect(formatPrice(SONG_PRICES.EUR, "EUR").replace(/\s/g, " ")).toBe("1,80 €");
   });
   it("a un prix pour chaque devise, multiple de 5 pour CinetPay", () => {
     for (const c of Object.keys(CURRENCIES) as (keyof typeof CURRENCIES)[]) expect(SONG_PRICES[c]).toBeGreaterThan(0);
     for (const c of ["XOF", "XAF", "GNF", "CDF"] as const) expect(SONG_PRICES[c] % 5).toBe(0);
+    for (const c of Object.keys(CURRENCIES) as (keyof typeof CURRENCIES)[]) expect(VIDEO_PRICES[c]).toBeGreaterThan(SONG_PRICES[c]);
+    for (const c of ["XOF", "XAF", "GNF", "CDF", "UGX", "TZS", "RWF"] as const) expect(VIDEO_PRICES[c] % 5).toBe(0);
   });
   it("convertit en plus petite unité", () => {
     expect(toMinor(1000, "XOF")).toBe(1000);
@@ -269,6 +276,22 @@ describe("Chariow", () => {
       customer_ip: "102.180.1.20",
     });
     expect(bodies[1].phone).toEqual({ number: "70123456", country_code: "+226" });
+  });
+
+  it("vend l'offre vidéo sur son propre produit à 2 500 F, refusée sans lui", async () => {
+    configure();
+    const products: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      products.push(JSON.parse(String(init?.body)).product_id);
+      return Response.json({ data: { step: "payment", purchase: { id: "sal_v" }, payment: { checkout_url: "https://pay.chariow.com/sal_v" } } });
+    });
+    const { chariow } = await import("@/lib/server/payments/chariow");
+    await expect(chariow.createCheckout(input({ plan: "video", amount: 2500 }))).rejects.toThrow(/vidéo lyrique n'est pas encore disponible/);
+    expect(products).toEqual([]);
+    vi.stubEnv("CHARIOW_PRODUCT_ID_VIDEO", "prd_video");
+    await chariow.createCheckout(input({ plan: "video", amount: 2500 }));
+    await chariow.createCheckout(input());
+    expect(products).toEqual(["prd_video", "prd_chanson"]);
   });
 
   it("refuse un produit qui ne peut être acheté qu'une fois", async () => {

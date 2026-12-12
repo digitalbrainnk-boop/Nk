@@ -112,7 +112,7 @@ Ordre : **Claude** (`ANTHROPIC_API_KEY`, modèle `LYRICS_MODEL`, sortie JSON str
 
 ### Paiements : 1 200 FCFA, partout en Afrique
 
-Le prix est défini dans `src/lib/constants.ts` (`SONG_PRICES`) : **1 200 FCFA** (XOF et XAF). Pour le Mobile Money hors zone FCFA, le client paie l'équivalent dans sa monnaie (GNF, CDF, GHS, KES, UGX, TZS, RWF, ZMW) ; ces équivalents sont **approximatifs, à ajuster** selon les taux du moment. Par carte, le client paie 1 200 FCFA, 1,80 € ou 2,10 $ ; sa banque convertit.
+Le prix est défini dans `src/lib/constants.ts` (`SONG_PRICES`) : **1 200 FCFA** (XOF et XAF), **2 500 FCFA** avec la vidéo lyrique (`VIDEO_PRICES`). Pour le Mobile Money hors zone FCFA, le client paie l'équivalent dans sa monnaie (GNF, CDF, GHS, KES, UGX, TZS, RWF, ZMW) ; ces équivalents sont **approximatifs, à ajuster** selon les taux du moment. Par carte, le client paie 1 200 FCFA, 1,80 € ou 2,10 $ ; sa banque convertit.
 
 Le client choisit son **pays** (présélectionné d'après son fuseau horaire, les **54 pays d'Afrique** sont listés) :
 
@@ -186,6 +186,13 @@ Les premières chansons (dossier `vitrine/` du dépôt, glissé dans le paquet) 
 
 Visibles par tous les visiteurs : n'y mettre que ses propres chansons, ou celles de clients d'accord. Pas de vitrine si le dossier est vide.
 
+### Vidéo lyrique : l'offre à 2 500 FCFA
+
+Au paiement, le client choisit **Chanson complète** (1 200 F) ou **Chanson + vidéo lyrique** (2 500 F, `VIDEO_PRICES`). Une fois la chanson prête, la page de la chanson propose la vidéo : **photo au centre** (cercle doré), **photo en arrière-plan** (plein écran assombri) ou **sans photo** (pochette), sur la version choisie. Le serveur crée un MP4 vertical 720×1280 (H.264 + AAC, ≈ 5 Mo pour 3 minutes, 1 à 3 minutes de calcul) : titre et destinataire en haut, paroles karaoké qui se remplissent d'or mot après mot (horodatage Suno via Kie ; réparties sur la durée pour les chansons du relais), signature `DB.Mélo · dbmelo.com` en bas. Puis : lecture, téléchargement, envoi WhatsApp. 5 vidéos réussies par chanson (`VIDEO_RENDERS_MAX`).
+
+- **Moteur** : ffmpeg avec libass et libx264 (`src/lib/server/video.tsx`, sous-titres `src/lib/video/ass.ts`, polices libres Sora et Manrope dans `public/fonts`). Une vidéo à la fois, en priorité basse. Chez o2switch, `installer.sh` utilise le ffmpeg du serveur s'il est complet, sinon télécharge une fois la version autonome publiée par GitHub (`dbmelo-ffmpeg.gz`, validée par un vrai rendu de test).
+- **Chariow** : un 2e produit **« Chanson + vidéo lyrique », type Licence, 2 500 FCFA** ; son identifiant dans `dbmelo-cles` → **d**. Sans lui (ou sans moteur vidéo), l'offre reste masquée ; `dbmelo-cles` → 9 dit pourquoi.
+
 ### Application Android à télécharger
 
 Bouton **« Télécharger »** en haut de l'écran sur téléphone, page `dbmelo.com/telecharger` (→ `/installer`). Sur Android, un toucher ouvre la fenêtre d'installation de Chrome (`beforeinstallprompt`) : « Installer », et l'application s'installe toute seule (WebAPK). Dès que Chrome le permet (environ 30 secondes sur le site et un toucher, règle de Chrome), une **notification** le propose en bas de l'écran (sauf dans le studio ; « Plus tard » la masque 3 jours). Avant cela, la fenêtre d'aide affiche « Préparation de l'installation… » puis s'allume d'elle-même, avec le menu ⋮ en secours. Le fichier `DBMelo.apk` reste proposé, replié, pour les navigateurs qui n'installent pas. Sur iPhone, Apple n'autorisant que l'App Store, le site guide l'ajout à l'écran d'accueil.
@@ -215,6 +222,7 @@ Voir `.env.example`. Les plus importantes :
 | `PREVIEW_SECONDS`, `GENERATIONS_PER_HOUR` | Pré-écoute et limite par adresse IP, en `preview_first` uniquement |
 | `TRUSTED_PROXY_HOPS` | Proxys de confiance devant l'application (1 : Apache/Passenger, Vercel…) pour lire l'adresse réelle du visiteur |
 | `LYRICS_PER_HOUR_GLOBAL` | Propositions du parolier IA par heure, tous visiteurs confondus (60) ; au-delà, un modèle de paroles à personnaliser |
+| `FFMPEG_PATH`, `VIDEO_RENDERS_MAX` | Moteur des vidéos lyriques (défaut : ffmpeg du PATH) et vidéos par chanson (5) |
 | `CHARIOW_*`, `FEDAPAY_*`, `CINETPAY_*`, `FLUTTERWAVE_*`, `PAYSTACK_SECRET_KEY`, `STRIPE_*`, `MERCHANT_EMAIL` | Passerelles de paiement |
 | `DATA_DIR` | Dossier de stockage persistant (défaut `.data`) |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | Stockage pour l'hébergement serverless |

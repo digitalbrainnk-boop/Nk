@@ -6,6 +6,7 @@ import { baseUrl } from "@/lib/server/env";
 import { apiError, HttpError, readJson } from "@/lib/server/http";
 import { paymentReference } from "@/lib/server/ids";
 import { momoProviderFor, resolveCardProvider } from "@/lib/server/payments";
+import { videoPlanStatus } from "@/lib/server/plans";
 import { clientIp, globalBudget, visitorLimit } from "@/lib/server/rate-limit";
 import { requireSong } from "@/lib/server/songs";
 import { payments } from "@/lib/server/store";
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
     if (song.generation.status === "generating") throw new HttpError(409, "La chanson est déjà en cours de composition.");
     const plan = PLANS[input.plan];
     if (!plan.enabled) throw new HttpError(400, "Cette offre n'est pas disponible.");
+    if (plan.id === "video" && !(await videoPlanStatus()).ok) throw new HttpError(400, "L'offre avec vidéo lyrique n'est pas encore disponible : choisissez la chanson seule.");
     const country = findCountry(input.country)!;
 
     let provider: PaymentProvider;

@@ -4,8 +4,18 @@ import { ImagePlus, Loader, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { uploadFile } from "@/lib/client/upload";
 
-/** Photo facultative pour la pochette personnalisée. */
-export function PhotoPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+/** Photo facultative pour la pochette personnalisée (ou pour la vidéo lyrique). */
+export function PhotoPicker({
+  value,
+  onChange,
+  label = "Photo pour la pochette (facultatif)",
+  hint = "Elle sera intégrée à la pochette collector et au fichier audio.",
+}: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  label?: string;
+  hint?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +36,7 @@ export function PhotoPicker({ value, onChange }: { value: string | null; onChang
 
   return (
     <div>
-      <span className="label">Photo pour la pochette (facultatif)</span>
+      <span className="label">{label}</span>
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -42,7 +52,7 @@ export function PhotoPicker({ value, onChange }: { value: string | null; onChang
             <ImagePlus className="size-6 text-gold" />
           )}
         </button>
-        <p className="text-xs text-muted">Elle sera intégrée à la pochette collector et au fichier audio.</p>
+        <p className="text-xs text-muted">{hint}</p>
         {value && (
           <button type="button" onClick={() => onChange(null)} className="btn-quiet p-2" aria-label="Retirer la photo">
             <X className="size-4" />

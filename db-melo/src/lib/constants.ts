@@ -232,6 +232,25 @@ export const SONG_PRICES: Record<Currency, number> = {
   USD: 2.1,
 };
 
+/**
+ * Offre « Chanson + vidéo lyrique » : 2 500 FCFA. Hors zone FCFA, équivalents approximatifs
+ * (multiples de 5 pour CinetPay), à ajuster comme SONG_PRICES.
+ */
+export const VIDEO_PRICES: Record<Currency, number> = {
+  XOF: 2500,
+  XAF: 2500,
+  GNF: 37500,
+  CDF: 12500,
+  GHS: 50,
+  KES: 580,
+  UGX: 16250,
+  TZS: 11250,
+  RWF: 6250,
+  ZMW: 113,
+  EUR: 3.8,
+  USD: 4.4,
+};
+
 /** Devises proposées pour le paiement par carte (la banque du client convertit si besoin). */
 export const CARD_CURRENCIES: Currency[] = ["XOF", "EUR", "USD"];
 
@@ -259,6 +278,20 @@ export const PLANS: Record<PlanId, Plan> = {
     ],
     prices: SONG_PRICES,
     enabled: true,
+  },
+  video: {
+    id: "video",
+    name: "Chanson + vidéo lyrique",
+    tagline: "Votre chanson et sa vidéo avec les paroles",
+    features: [
+      "Tout ce que contient la chanson complète",
+      "Vidéo MP4 : les paroles défilent au rythme de la musique",
+      "Votre photo au centre ou en arrière-plan, au choix",
+      "Format vertical, prêt pour WhatsApp, TikTok et Facebook",
+    ],
+    prices: VIDEO_PRICES,
+    enabled: true,
+    highlight: true,
   },
   // Offre désactivée : passe `enabled` à true et fixe ses prix pour la proposer (WAV, 4 prises, pochette IA).
   prestige: {

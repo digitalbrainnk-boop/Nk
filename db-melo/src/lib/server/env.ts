@@ -18,6 +18,10 @@ export const config = {
   omniaKeyKey: () => str("OMNIAKEY_API_KEY"),
   omniaKeyBase: () => (str("OMNIAKEY_API_BASE") || "https://api.omniakey.com/v1").replace(/\/+$/, ""),
   omniaKeyModel: () => str("OMNIAKEY_SUNO_MODEL") || "suno-v6",
+  /** Moteur vidéo (vidéo lyrique) : chemin de ffmpeg, sinon celui du PATH. */
+  ffmpegPath: () => str("FFMPEG_PATH") || "ffmpeg",
+  /** Vidéos lyriques créées par chanson (changement de photo ou de version compris). */
+  videoRendersMax: () => num("VIDEO_RENDERS_MAX", 5, 1, 50),
   kieUploadBase: () => (str("KIE_UPLOAD_BASE") || "https://kieai.redpandaai.co").replace(/\/+$/, ""),
   sunoModel: () => (str("KIE_SUNO_MODEL") || "V6") as KieSunoModel,
   /** Modèle de secours : si Kie refuse le modèle principal, et pour les relances après un échec. */
@@ -58,6 +62,8 @@ export const config = {
     apiKey: str("CHARIOW_API_KEY"),
     /** Identifiant (prd_…) ou slug du produit « chanson » de la boutique, de type Licence. */
     productId: str("CHARIOW_PRODUCT_ID"),
+    /** Produit « chanson + vidéo lyrique » (2 500 FCFA), lui aussi de type Licence. */
+    productIdVideo: str("CHARIOW_PRODUCT_ID_VIDEO"),
     pulseSecret: str("CHARIOW_PULSE_SECRET"),
     /** Pour les tests uniquement. */
     apiBase: str("CHARIOW_API_BASE"),

@@ -18,6 +18,7 @@ import { HttpError } from "./http";
 import { randomId } from "./ids";
 import * as kie from "./kie";
 import { isOmniaKey } from "./omniakey";
+import { publicVideo } from "./video-state";
 import { coverChoices, effectiveCoverChoice } from "./cover-choice";
 import { coverPrompt } from "./cover-prompt";
 import { gifts, payments, songs, uploads } from "./store";
@@ -385,6 +386,7 @@ export function toPublicSong(s: SongRecord): PublicSong {
     ) as PublicSong["variants"],
     payment: { status: s.payment.status, plan: s.payment.plan, paidAt: s.payment.paidAt },
     aiCoverStatus: s.aiCover?.status ?? null,
+    video: paid ? publicVideo(s.video) : null,
     covers: coverChoices(s),
     coverChoice: effectiveCoverChoice(s),
     demo: s.demo,

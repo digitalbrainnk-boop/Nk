@@ -200,4 +200,25 @@ export const files = {
       return null;
     }
   },
+  /** Chemin et taille d'un fichier existant (pour le servir par morceaux). */
+  async locate(name: string): Promise<{ file: string; size: number } | null> {
+    if (!/^[A-Za-z0-9_.-]+$/.test(name)) return null;
+    const file = path.join(filesRoot(), name);
+    try {
+      const st = await fs.stat(file);
+      return st.isFile() ? { file, size: st.size } : null;
+    } catch {
+      return null;
+    }
+  },
+  /** Copie un fichier du disque (vidéo rendue…) : remplacement atomique, jamais de fichier à moitié écrit. */
+  async copyIn(name: string, source: string): Promise<{ file: string; size: number }> {
+    if (!/^[A-Za-z0-9_.-]+$/.test(name)) throw new Error("Nom de fichier invalide.");
+    await fs.mkdir(filesRoot(), { recursive: true });
+    const file = path.join(filesRoot(), name);
+    const temp = `${file}.${process.pid}.part`;
+    await fs.copyFile(source, temp);
+    await fs.rename(temp, file);
+    return { file, size: (await fs.stat(file)).size };
+  },
 };

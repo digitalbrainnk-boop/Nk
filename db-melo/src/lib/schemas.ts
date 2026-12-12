@@ -127,7 +127,7 @@ export const lyricsRequestSchema = z.object({
 
 export const checkoutSchema = z.object({
   songId: id,
-  plan: z.enum(["essentiel", "prestige"]).default("essentiel"),
+  plan: z.enum(["essentiel", "video", "prestige"]).default("essentiel"),
   method: z.enum(["mobile_money", "card"]),
   /** Pays du client : détermine la passerelle et la monnaie du Mobile Money. */
   country: z.enum(COUNTRY_CODES as [string, ...string[]], { message: "Choisissez votre pays." }),
@@ -152,3 +152,10 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+/** Création de la vidéo lyrique (offre « Chanson + vidéo »). */
+export const videoRequestSchema = z.object({
+  variant: z.enum(["A", "B"]).default("A"),
+  layout: z.enum(["centre", "fond", "pochette"]),
+  photoUploadId: id.nullish(),
+});

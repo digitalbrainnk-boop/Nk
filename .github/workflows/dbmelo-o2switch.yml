@@ -89,3 +89,24 @@ jobs:
             --prerelease --target "$GITHUB_SHA" --title "DB.Mélo pour o2switch" \
             --notes "Paquet prêt à installer avec db-melo/deploy/o2switch/installer.sh, mis à jour à chaque modification de DB.Mélo."
           gh release upload dbmelo-o2switch "$RUNNER_TEMP/dbmelo-o2switch.tar.gz" --clobber
+      # Moteur des vidéos lyriques pour les serveurs sans ffmpeg complet : version autonome publiée une
+      # seule fois (installer.sh la télécharge si besoin), après un vrai rendu de vidéo de test.
+      - name: Moteur vidéo (ffmpeg autonome)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ASSETS=$(gh release view dbmelo-o2switch --json assets --jq '.assets[].name')
+          if printf '%s\n' "$ASSETS" | grep -x dbmelo-ffmpeg.gz >/dev/null; then echo "Déjà publié."; exit 0; fi
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ff.tar.xz" https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          tar -xJf "$RUNNER_TEMP/ff.tar.xz" -C "$RUNNER_TEMP" --wildcards '*/ffmpeg' --strip-components=1
+          FF="$RUNNER_TEMP/ffmpeg"
+          "$FF" -version > "$RUNNER_TEMP/ff-version.txt"; head -1 "$RUNNER_TEMP/ff-version.txt"
+          "$FF" -hide_banner -filters > "$RUNNER_TEMP/ff-filtres.txt"; grep " subtitles " "$RUNNER_TEMP/ff-filtres.txt"
+          "$FF" -hide_banner -encoders > "$RUNNER_TEMP/ff-encodeurs.txt"; grep " libx264 " "$RUNNER_TEMP/ff-encodeurs.txt"
+          command -v ffprobe >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          DBMELO_TEST_FFMPEG="$FF" npx vitest run tests/video.test.ts
+          gzip -9c "$RUNNER_TEMP/ffmpeg" > "$RUNNER_TEMP/dbmelo-ffmpeg.gz"
+          ls -la "$RUNNER_TEMP/dbmelo-ffmpeg.gz"
+          gh release upload dbmelo-o2switch "$RUNNER_TEMP/dbmelo-ffmpeg.gz" --clobber

@@ -217,7 +217,30 @@ export interface SongVariant {
 
 export type GenerationStatus = "idle" | "generating" | "ready" | "failed";
 export type PaymentStatus = "unpaid" | "pending" | "paid";
-export type PlanId = "essentiel" | "prestige";
+export type PlanId = "essentiel" | "video" | "prestige";
+
+/** Vidéo lyrique : photo du client au centre, en arrière-plan, ou pochette de la chanson. */
+export type VideoLayout = "centre" | "fond" | "pochette";
+
+export type VideoStatus = "queued" | "rendering" | "ready" | "failed";
+
+/** Vidéo lyrique MP4 (offre « Chanson + vidéo ») : une seule par chanson, refaite à la demande. */
+export interface SongVideo {
+  status: VideoStatus;
+  variant: VariantId;
+  layout: VideoLayout;
+  photoUploadId?: string | null;
+  startedAt: number;
+  /** Signe de vie du rendu en cours (un rendu sans nouvelles depuis 2 minutes a été interrompu). */
+  heartbeatAt?: number;
+  /** Avancement du rendu, de 0 à 1. */
+  progress?: number;
+  finishedAt?: number;
+  error?: string;
+  /** Vidéos réussies (limitées pour ménager le serveur). */
+  renders: number;
+  size?: number;
+}
 
 export interface SongRecord {
   id: string;
@@ -238,6 +261,7 @@ export interface SongRecord {
   variants: Record<VariantId, SongVariant>;
   payment: { status: PaymentStatus; plan?: PlanId; reference?: string; provider?: PaymentProviderId; paidAt?: number; amount?: number; currency?: Currency };
   aiCover?: { status: "pending" | "ready" | "failed"; taskId?: string; url?: string; error?: string } | null;
+  video?: SongVideo | null;
   /** Créée sans clé Kie : audio de démonstration synthétisé localement. */
   demo: boolean;
 }
@@ -264,6 +288,7 @@ export interface PublicSong {
   variants: Record<VariantId, PublicVariant>;
   payment: { status: PaymentStatus; plan?: PlanId; paidAt?: number };
   aiCoverStatus?: "pending" | "ready" | "failed" | null;
+  video?: (Omit<SongVideo, "renders" | "heartbeatAt"> & { rendersLeft: number }) | null;
   covers: CoverChoice[];
   coverChoice: CoverChoice;
   demo: boolean;

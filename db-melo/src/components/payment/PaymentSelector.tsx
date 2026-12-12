@@ -41,7 +41,12 @@ export function PaymentSelector({ song, title = "Finalisez votre chanson" }: { s
       .then(({ options, plans }) => {
         setOptions(options);
         setPlans(plans);
-        if (plans[0]) setPlan(plans[0].id);
+        let preferred: string | null = null;
+        try {
+          preferred = sessionStorage.getItem("dbmelo-offre");
+        } catch {}
+        const initial = plans.find((p) => p.id === preferred) ?? plans[0];
+        if (initial) setPlan(initial.id);
         const guessed = guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone);
         if (guessed) setCountry(guessed);
       })
@@ -151,12 +156,15 @@ export function PaymentSelector({ song, title = "Finalisez votre chanson" }: { s
               onClick={() => setPlan(p.id)}
               className={`relative w-full rounded-3xl border p-5 text-left transition ${on ? "border-gold bg-gold/10" : "border-line bg-studio-2/60 hover:border-gold/40"}`}
             >
+              {p.highlight && plans.length > 1 && (
+                <span className="absolute -top-2.5 right-4 rounded-full bg-gold px-2.5 py-0.5 text-xs font-bold text-ink">Nouveau</span>
+              )}
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-display text-lg font-semibold">{p.name}</span>
                 <span className="font-display text-3xl font-extrabold text-gold-soft">{formatPrice(p.prices[currency], currency)}</span>
               </div>
               <span className="block text-sm text-muted">{p.tagline}</span>
-              <ul className="mt-3 grid gap-1.5 text-sm text-cream/85 sm:grid-cols-2">
+              <ul className={`mt-3 grid gap-1.5 text-sm text-cream/85 ${plans.length > 1 ? "" : "sm:grid-cols-2"}`}>
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2">
                     <Check className="mt-0.5 size-4 shrink-0 text-gold" /> {f}

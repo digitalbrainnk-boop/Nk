@@ -1,6 +1,7 @@
 // Chariow : boutique de produits numériques avec paiement Mobile Money et carte, en FCFA.
 // Le prix est celui du produit créé dans la boutique Chariow (type « Licence » : un même client peut
-// acheter plusieurs chansons ; les autres types répondent « already_purchased »).
+// acheter plusieurs chansons ; les autres types répondent « already_purchased »). Deux produits :
+// CHARIOW_PRODUCT_ID (chanson, 1 200 F) et CHARIOW_PRODUCT_ID_VIDEO (chanson + vidéo lyrique, 2 500 F).
 //   POST /v1/checkout      → data.step = payment | completed | already_purchased, data.payment.checkout_url
 //   GET  /v1/sales/:id     → data.status = awaiting_payment | completed | settled | failed | abandoned
 //   Pulse (webhook) : en-tête x-chariow-signature = "sha256=" + HMAC-SHA256(secret, corps brut)
@@ -74,8 +75,11 @@ export const chariow: PaymentProvider = {
   async createCheckout(input) {
     const country = COUNTRIES.find((c) => c.code === input.country);
     const [first, ...rest] = (input.customerName || "").trim().split(/\s+/).filter(Boolean);
+    // Un produit Chariow par offre : son prix fait foi (1 200 F la chanson, 2 500 F avec la vidéo).
+    const productId = input.plan === "video" ? config.chariow().productIdVideo : config.chariow().productId;
+    if (!productId) throw new HttpError(400, "L'offre avec vidéo lyrique n'est pas encore disponible : choisissez la chanson seule.");
     const body = {
-      product_id: config.chariow().productId,
+      product_id: productId,
       // Chariow exige un e-mail : sans celui du client, le reçu part à DB.Mélo.
       email: input.email || config.merchantEmail(),
       first_name: (first || "Client").slice(0, 50),

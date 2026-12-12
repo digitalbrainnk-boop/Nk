@@ -18,6 +18,7 @@ import { DownloadPanel } from "./DownloadPanel";
 import { GenerationProgress } from "./GenerationProgress";
 import { GiftShare } from "./GiftShare";
 import { LyricsCard } from "./LyricsCard";
+import { LyricVideoPanel } from "./LyricVideoPanel";
 
 type PayState = "checking" | "pending" | "paid" | "failed" | "cancelled" | null;
 
@@ -314,6 +315,7 @@ export function SongWorkspace({ id, autoStart, paymentRef }: { id: string; autoS
               )}
             </div>
           </div>
+          {song.payment.plan === "video" && <LyricVideoPanel song={song} variant={variant} onSong={k.setSong} />}
           {giftUrl && <GiftShare url={giftUrl} title={c.title} recipient={c.recipientName} />}
         </>
       )}

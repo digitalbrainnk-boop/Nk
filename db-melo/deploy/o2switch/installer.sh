@@ -88,6 +88,27 @@ if [ -d "$VERSION/vitrine" ] && [ ! -e "$DONNEES/vitrine/.premieres-chansons" ];
   echo "Vitrine : $(ls "$VERSION"/vitrine/*.mp3 2>/dev/null | wc -l) chansons ajoutées à l'accueil."
 fi
 
+# Vidéos lyriques : ffmpeg avec sous-titres (libass) et H.264. Celui du serveur s'il convient, sinon
+# une version autonome (≈ 30 Mo) publiée avec le paquet, téléchargée une seule fois.
+# (grep sans -q : il lit toute la liste, sinon ffmpeg coupé en pleine écriture ferait échouer le test)
+ffmpeg_complet() { "$1" -hide_banner -filters 2>/dev/null | grep " subtitles " >/dev/null && "$1" -hide_banner -encoders 2>/dev/null | grep " libx264 " >/dev/null; }
+if [ -x "$APP/outils/ffmpeg" ] && ffmpeg_complet "$APP/outils/ffmpeg"; then
+  echo "Vidéos lyriques : moteur vidéo prêt."
+elif command -v ffmpeg >/dev/null 2>&1 && ffmpeg_complet ffmpeg; then
+  echo "Vidéos lyriques : ffmpeg du serveur utilisé."
+else
+  echo "Vidéos lyriques : installation du moteur vidéo (une seule fois, ≈ 30 Mo)..."
+  rm -f "$APP/outils/ffmpeg.part"
+  if curl -fsSL --retry 3 "${PAQUET%/*}/dbmelo-ffmpeg.gz" | gzip -dc > "$APP/outils/ffmpeg.part" 2>/dev/null \
+    && chmod +x "$APP/outils/ffmpeg.part" && ffmpeg_complet "$APP/outils/ffmpeg.part"; then
+    mv "$APP/outils/ffmpeg.part" "$APP/outils/ffmpeg"
+    echo "Vidéos lyriques : moteur vidéo installé."
+  else
+    rm -f "$APP/outils/ffmpeg.part"
+    echo "⚠️  Moteur vidéo indisponible pour l'instant : l'offre avec vidéo reste masquée. Retape dbmelo-maj plus tard."
+  fi
+fi
+
 # Bascule sur la nouvelle version, puis redémarrage.
 ln -sfn "$VERSION" "$APP/actuelle"
 touch "$APP/tmp/restart.txt"

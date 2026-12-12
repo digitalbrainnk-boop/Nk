@@ -90,7 +90,7 @@ demander() {
   # Début attendu de chaque clé : évite d'enregistrer un mot tapé par erreur.
   case "$cle" in
     CHARIOW_API_KEY | FEDAPAY_SECRET_KEY | PAYSTACK_SECRET_KEY) attendu="sk_" ;;
-    CHARIOW_PRODUCT_ID) attendu="prd_" ;;
+    CHARIOW_PRODUCT_ID | CHARIOW_PRODUCT_ID_VIDEO) attendu="prd_" ;;
     CHARIOW_PULSE_SECRET | STRIPE_WEBHOOK_SECRET) attendu="whsec_" ;;
     FEDAPAY_WEBHOOK_SECRET) attendu="wh" ;;
     ANTHROPIC_API_KEY) attendu="sk-ant-" ;;
@@ -194,6 +194,17 @@ tester() {
         [ "$t" = "license" ] || echo "   ⚠️  Choisis le type « Licence » : sinon un client ne peut acheter qu'une seule chanson."
       fi
     fi
+    p=$(lire CHARIOW_PRODUCT_ID_VIDEO)
+    if [ -z "$p" ]; then echo "   ⚪ Offre vidéo (2 500 F) : produit pas encore renseigné (d)."
+    else
+      r=$(curl -s -m 20 -H "Authorization: Bearer $k" -H "Accept: application/json" "https://api.chariow.com/v1/products/$p")
+      t=$(echo "$r" | json data.type)
+      if [ -z "$t" ]; then echo "   ❌ Produit vidéo « $p » introuvable : vérifie son identifiant (prd_…) et qu'il est publié."
+      else
+        echo "   Produit vidéo : $(echo "$r" | json data.name) — $(echo "$r" | json data.pricing.current_price.formatted) — type $t"
+        [ "$t" = "license" ] || echo "   ⚠️  Choisis le type « Licence » pour le produit vidéo aussi."
+      fi
+    fi
     [ -z "$(lire CHARIOW_PULSE_SECRET)" ] && echo "   ⚠️  Secret du Pulse manquant : les ventes sont confirmées au retour du client, mais ajoute-le (3)."
   else echo "⚪ Chariow : pas configuré"; fi
 
@@ -246,6 +257,10 @@ tester() {
       case "$(echo "$r" | json adresseVisiteur)" in
         true) echo "✅ Protection anti-abus par visiteur active" ;;
         false) echo "ℹ️  L'hébergeur ne transmet pas l'adresse des visiteurs : les plafonds globaux protègent le site." ;;
+      esac
+      case "$(echo "$r" | json videoLyrique)" in
+        true) echo "✅ Vidéo lyrique : prête, l'offre à 2 500 F est proposée" ;;
+        false) echo "❌ Vidéo lyrique pas encore proposée : $(echo "$r" | json videoLyriqueRaison)" ;;
       esac
       case "$k" in https://*)
         r=$(curl -s -m 20 -o /dev/null -w "%{http_code} %{redirect_url}" "http://${k#https://}/")
@@ -393,6 +408,7 @@ menu() {
   ligne 2 "Claude (facultatif)" "$(etat ANTHROPIC_API_KEY)"
   ligne r "OmniaKey (relais)" "$(etat OMNIAKEY_API_KEY)"
   ligne 3 "Chariow (paiement)" "$(etat CHARIOW_API_KEY)"
+  ligne d "Offre vidéo 2 500 F" "$(p=$(lire CHARIOW_PRODUCT_ID_VIDEO); echo "${p:-❌ produit Chariow à renseigner}")"
   ligne 4 "Flutterwave" "$(etat FLUTTERWAVE_SECRET_KEY)"
   ligne 5 "Stripe (cartes)" "$(etat STRIPE_SECRET_KEY)"
   ligne 6 "Paystack (facult.)" "$(etat PAYSTACK_SECRET_KEY)"
@@ -422,6 +438,11 @@ while true; do
       demander CHARIOW_API_KEY "Chariow — Clé API (Paramètres > API, commence par sk_) :"
       demander CHARIOW_PRODUCT_ID "Chariow — Identifiant du produit « Chanson » (commence par prd_) :" texte
       demander CHARIOW_PULSE_SECRET "Chariow — Secret du Pulse (Automatisations > Pulses > ton Pulse, commence par whsec_) :"
+      ;;
+    d | D)
+      echo
+      echo "Dans Chariow, crée un 2e produit « Chanson + vidéo lyrique », type Licence, prix 2 500 FCFA."
+      demander CHARIOW_PRODUCT_ID_VIDEO "Chariow — Identifiant du produit « Chanson + vidéo » (commence par prd_) :" texte
       ;;
     f | F)
       echo

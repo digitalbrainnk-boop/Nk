@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RememberOffer } from "@/components/creator/RememberOffer";
 import { SongCreator } from "@/components/creator/SongCreator";
 import { config } from "@/lib/server/env";
 
@@ -13,6 +14,7 @@ export default function StudioPage() {
       <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Créons votre chanson</h1>
       <p className="mt-2 mb-8 text-muted">Paroles, voix, style : quatre étapes, et le studio compose deux versions pour vous.</p>
       <SongCreator flowMode={config.flowMode()} />
+      <RememberOffer />
     </section>
   );
 }

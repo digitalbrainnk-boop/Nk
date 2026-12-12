@@ -1,0 +1,4 @@
+Sora (Bold) et Manrope (ExtraBold) : polices libres sous licence SIL Open Font License 1.1
+(https://openfontlicense.org). Utilisées pour les vidéos lyriques de DB.Mélo.
+Sora : Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Manrope : Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)

@@ -16,6 +16,9 @@ if (fs.existsSync(envFile)) {
     process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
   }
 }
+// Moteur des vidéos lyriques installé par installer.sh quand le serveur n'a pas de ffmpeg complet.
+const ffmpeg = path.join(APP, "outils", "ffmpeg");
+if (!process.env.FFMPEG_PATH && fs.existsSync(ffmpeg)) process.env.FFMPEG_PATH = ffmpeg;
 process.env.NODE_ENV = "production";
 process.env.NEXT_TELEMETRY_DISABLED = "1";
 // Next.js écoute sur HOSTNAME, que le serveur définit souvent comme son propre nom de machine.
