@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constantes.dart';
 import '../../modeles/commande.dart';
@@ -155,6 +156,18 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
     );
   }
 
+  /// Ouvre Google Maps en NAVIGATION vers la position du téléphone (itinéraire).
+  Future<void> _naviguer(Position p) async {
+    final uri = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}');
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d\'ouvrir Google Maps.')),
+      );
+    }
+  }
+
   /// Demande un message puis envoie la commande de verrouillage.
   Future<void> _verrouiller() async {
     final c = TextEditingController(
@@ -200,9 +213,21 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
               children: [
                 const Icon(Icons.gps_fixed, size: 18),
                 const SizedBox(width: 8),
-                Text(precision,
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Expanded(
+                  child: Text(precision,
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            // Bouton bien visible pour aller droit au téléphone (navigation GPS).
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _naviguer(derniere),
+                icon: const Icon(Icons.directions),
+                label: const Text('Naviguer vers le téléphone'),
+              ),
             ),
             const SizedBox(height: 6),
             // État temps réel (dernière connexion, batterie, en ligne).
