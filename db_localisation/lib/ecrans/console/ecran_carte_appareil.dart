@@ -8,6 +8,7 @@
 //  - un panneau d'ÉTAT (dernière connexion, batterie, en ligne/hors ligne).
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart' as geo;
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,11 +38,55 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
   final _firestore = ServiceFirestore();
   final _mapController = MapController();
   LatLng? _dernierCentre; // Dernier point reçu (pour le bouton « recentrer »).
+  bool _satellite = false; // Vue satellite (imagerie) ou plan (rues).
+  LatLng? _maPosition; // Ma position (pour tracer la direction vers le tél.).
+
+  // URL des tuiles satellite (imagerie aérienne Esri, gratuite, sans clé).
+  static const String _tuilesSatellite =
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  static const String _tuilesPlan =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerMaPosition();
+  }
+
+  /// Récupère MA position (celle de qui cherche) pour tracer la direction.
+  Future<void> _chargerMaPosition() async {
+    try {
+      if (!await geo.Geolocator.isLocationServiceEnabled()) return;
+      var perm = await geo.Geolocator.checkPermission();
+      if (perm == geo.LocationPermission.denied) {
+        perm = await geo.Geolocator.requestPermission();
+      }
+      if (perm == geo.LocationPermission.denied ||
+          perm == geo.LocationPermission.deniedForever) {
+        return;
+      }
+      final p = await geo.Geolocator.getCurrentPosition();
+      if (mounted) setState(() => _maPosition = LatLng(p.latitude, p.longitude));
+    } catch (_) {
+      // Pas de position dispo (ordinateur sans GPS, permission refusée) : on
+      // affiche quand même la position du téléphone, sans la ligne de direction.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.nomAppareil)),
+      appBar: AppBar(
+        title: Text(widget.nomAppareil),
+        actions: [
+          // Bascule Plan / Satellite.
+          IconButton(
+            tooltip: _satellite ? 'Vue plan' : 'Vue satellite',
+            icon: Icon(_satellite ? Icons.map : Icons.satellite_alt),
+            onPressed: () => setState(() => _satellite = !_satellite),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<Position>>(
         stream: _firestore.fluxPositions(widget.uid, widget.deviceId, limite: 100),
         builder: (context, snap) {
@@ -79,8 +124,7 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
                   options: MapOptions(initialCenter: centre, initialZoom: 16),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: _satellite ? _tuilesSatellite : _tuilesPlan,
                       userAgentPackageName: 'com.dblocalisation.app',
                     ),
                     if (trace.length > 1)
@@ -90,6 +134,17 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
                             points: trace,
                             strokeWidth: 3,
                             color: Colors.blue.withValues(alpha: 0.7),
+                          ),
+                        ],
+                      ),
+                    // Ligne de DIRECTION : de ma position vers le téléphone.
+                    if (_maPosition != null)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: [_maPosition!, centre],
+                            strokeWidth: 4,
+                            color: Colors.green.shade600,
                           ),
                         ],
                       ),
@@ -108,6 +163,7 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
                     ),
                     MarkerLayer(
                       markers: [
+                        // Le téléphone (rouge).
                         Marker(
                           point: centre,
                           width: 44,
@@ -115,6 +171,15 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
                           child: const Icon(Icons.location_on,
                               color: Colors.red, size: 44),
                         ),
+                        // Ma position (bleu), si connue.
+                        if (_maPosition != null)
+                          Marker(
+                            point: _maPosition!,
+                            width: 30,
+                            height: 30,
+                            child: const Icon(Icons.my_location,
+                                color: Colors.blue, size: 28),
+                          ),
                       ],
                     ),
                   ],
@@ -197,6 +262,16 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
     }
   }
 
+  /// Distance lisible entre MA position et le téléphone.
+  String _distanceLisible(Position p) {
+    final me = _maPosition;
+    if (me == null) return '—';
+    final m = geo.Geolocator.distanceBetween(
+        me.latitude, me.longitude, p.lat, p.lng);
+    if (m < 1000) return '${m.toStringAsFixed(0)} m';
+    return '${(m / 1000).toStringAsFixed(1)} km';
+  }
+
   /// Panneau d'état sous la carte : précision, heure, batterie, en ligne.
   Widget _panneauEtat(Position derniere) {
     final precision = derniere.precision == null
@@ -229,6 +304,16 @@ class _EcranCarteAppareilState extends State<EcranCarteAppareil> {
                 label: const Text('Naviguer vers le téléphone'),
               ),
             ),
+            if (_maPosition != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.straighten, size: 16, color: Colors.green),
+                  const SizedBox(width: 6),
+                  Text('À ${_distanceLisible(derniere)} de toi (ligne verte)'),
+                ],
+              ),
+            ],
             const SizedBox(height: 6),
             // État temps réel (dernière connexion, batterie, en ligne).
             StreamBuilder<EtatAppareil?>(
