@@ -62,7 +62,7 @@ npm start
 
 Ouvrez http://localhost:3000. **Il n'y a pas de compte par défaut** : au premier démarrage, le serveur affiche un **code d'installation** (aussi écrit dans `data/CODE-INSTALLATION.txt`) et l'écran « Bienvenue » vous fait choisir l'identifiant et le mot de passe du propriétaire. Identifiants oubliés : `npm run acces` (ou `maquis acces` dans Termux).
 
-Mise en ligne (o2switch, serveur Docker) et tâche planifiée de 03 h 00 : voir [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Mise en ligne : voir [docs/INSTALLATION.md](docs/INSTALLATION.md). **Render** est recommandé (disque permanent, https, en ligne en 15 minutes) ; o2switch et un serveur Docker conviennent aussi. **Vercel et Netlify ne conviennent pas** : les données y seraient perdues à chaque redémarrage et le bilan de 03 h 00 ne tournerait pas.
 
 ## Tests
 

@@ -1,0 +1,32 @@
+# Réglages de MAQUIS PRO MANAGER pour Render (render.com).
+# Le dépôt contient aussi un autre projet, avec son propre render.yaml à la racine : celui-ci est
+# à part. Pour l'utiliser : Render → New → Blueprint → dépôt et branche de l'application →
+# « Blueprint Path » = maquis-pro-manager/render.yaml. Les chemins ci-dessous partent de la racine du dépôt.
+# Marche à suivre complète (et réglage à la main) : docs/INSTALLATION.md, « Option 1 — Render ».
+services:
+  - type: web
+    name: maquis-pro-manager
+    runtime: docker
+    dockerfilePath: ./maquis-pro-manager/Dockerfile
+    dockerContext: ./maquis-pro-manager
+    # Formule payante obligatoire. La formule gratuite n'a pas de disque (toutes les ventes
+    # seraient perdues à chaque redémarrage) et s'endort après 15 minutes sans visite.
+    plan: starter
+    # Centre de données le plus proche de l'Afrique de l'Ouest.
+    region: frankfurt
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - maquis-pro-manager/**
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: /data
+      - key: MAQUIS_TZ
+        value: Africa/Ouagadougou
+    # Disque permanent : la base de données, les sauvegardes et le logo y sont gardés.
+    disk:
+      name: donnees-maquis
+      mountPath: /data
+      sizeGB: 1

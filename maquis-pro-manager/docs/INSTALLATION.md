@@ -4,10 +4,58 @@ L'application doit tourner sur un **serveur en ligne** pour que le propriétaire
 
 ## Ce dont vous avez besoin
 
-- Un hébergement qui accepte **Node.js 22.16 ou plus récent** (o2switch, un serveur VPS, etc.).
-- Une adresse **https** (par exemple `maquis.votre-domaine.com`). Le https est obligatoire pour installer l'application sur les téléphones et recevoir les notifications.
+- Un hébergement qui **fait tourner un serveur Node.js 22.16 ou plus récent en continu** et qui a un **disque permanent** : Render, Railway, o2switch, un serveur VPS…
+- Une adresse **https** (par exemple `maquis.votre-domaine.com`). Le https est obligatoire pour installer l'application sur les téléphones et recevoir les notifications. Render la fournit automatiquement.
 
-## Option 1 — o2switch (cPanel)
+### Pourquoi pas Vercel (ni Netlify) ?
+
+Vercel et Netlify sont faits pour des sites dont les données sont ailleurs. Avec MAQUIS PRO MANAGER, ils posent trois problèmes graves :
+- **les données seraient perdues** : le serveur n'y a pas de disque permanent. La base des ventes, des stocks et de la caisse serait effacée à chaque redémarrage, sans prévenir ;
+- **pas de bilan à 03 h 00** : le serveur s'arrête entre deux visites, donc le planificateur ne tourne pas ;
+- **pas d'alerte en direct** : la sonnerie de commande du gérant utilise une connexion qui reste ouverte, coupée au bout de quelques secondes sur Vercel.
+
+Les adapter demanderait de réécrire toute la partie données de l'application (base PostgreSQL externe, tâches planifiées, stockage des fichiers). Render fait tourner l'application telle quelle, avec la même image Docker que celle qui a été testée.
+
+## Option 1 — Render (recommandé, en ligne en 15 minutes)
+
+Render fait tourner l'application en continu, avec un disque permanent et une adresse https. Le dépôt contient aussi un autre projet : MAQUIS PRO MANAGER est dans le dossier `maquis-pro-manager`, et c'est ce dossier qu'il faut indiquer à Render.
+
+1. Créez un compte sur **render.com**, avec votre compte GitHub (*Sign in with GitHub*). Ajoutez un moyen de paiement (*Billing*).
+2. *New* → **Web Service** → autorisez Render à lire le dépôt `Nk` → choisissez-le.
+3. Remplissez :
+
+   | Réglage | Valeur |
+   |---|---|
+   | Name | `maquis-pro-manager` (ou le nom du maquis) |
+   | Branch | `ccr-98ef2a93-v667hk` (ou `main` si l'application y a été fusionnée) |
+   | Region | **Frankfurt** (le plus proche de l'Afrique de l'Ouest) |
+   | Root Directory | `maquis-pro-manager` |
+   | Language / Runtime | **Docker** (détecté grâce au `Dockerfile`) |
+   | Instance Type | **Starter** |
+
+   La formule gratuite (*Free*) ne convient pas : elle n'a pas de disque, donc les ventes seraient perdues à chaque redémarrage, et elle s'endort après 15 minutes.
+4. *Advanced* :
+   - **Environment Variables** : `DATA_DIR` = `/data`, `PORT` = `3000` ;
+   - **Add Disk** : nom `donnees-maquis`, *Mount Path* `/data`, taille 1 Go ;
+   - **Health Check Path** : `/health`.
+5. *Create Web Service*. Attendez la fin de la construction (5 à 10 minutes la première fois). Dans l'onglet **Logs**, une ligne affiche le **code d'installation** :
+   `👉 Première installation : ouvrez l'application et saisissez le code d'installation 12345678`
+6. Ouvrez l'adresse du service (`https://maquis-pro-manager-xxxx.onrender.com`, en haut de la page Render). L'écran *Bienvenue* demande ce code, le nom du maquis, puis l'identifiant et le mot de passe du propriétaire.
+7. Facultatif :
+   - **votre propre adresse** (par exemple `maquis.votre-domaine.com`) : *Settings → Custom Domains*, puis suivez les indications de Render chez votre fournisseur de nom de domaine ;
+   - **notifications push sur iPhone** : *Environment* → ajoutez `VAPID_SUBJECT` = `mailto:votre-adresse@email` (une adresse de contact pour les services de notification).
+
+Raccourci : le fichier `maquis-pro-manager/render.yaml` contient ces mêmes réglages. *New → Blueprint* → dépôt et branche → *Blueprint Path* = `maquis-pro-manager/render.yaml`. N'utilisez pas le `render.yaml` à la racine du dépôt : il appartient à l'autre projet.
+
+**Mises à jour** : chaque nouvelle version poussée sur la branche est installée automatiquement. Les données restent sur le disque. L'application est coupée environ une minute pendant l'installation ; préférez faire les mises à jour en dehors du service.
+
+**Identifiants oubliés** : onglet **Shell** du service, puis `npm run acces` (liste les comptes) et `npm run acces -- patron` (mot de passe provisoire).
+
+**Restaurer une sauvegarde** : onglet **Shell**, `npm run restaurer`, puis redémarrez le service (*Restart service*).
+
+**Autre hébergeur du même genre** : Railway (railway.com) accepte aussi le `Dockerfile`. Dans les réglages du service, mettez le *Root Directory* `maquis-pro-manager`, ajoutez un **Volume** monté sur `/data` et la variable `DATA_DIR=/data`.
+
+## Option 2 — o2switch (cPanel)
 
 1. **Sous-domaine** : cPanel → *Domaines* → créez `maquis.votre-domaine.com`, puis activez le certificat SSL (cPanel → *Lets Encrypt™ SSL*).
 2. **Fichiers** : dans le *Terminal* de cPanel :
@@ -46,7 +94,7 @@ cp ~/maquis-pro-manager/deploy/o2switch/app.js ~/maquis-pro-manager/app.js
 ```
 Puis *Run NPM Install* et *Restart* dans *Setup Node.js App*. Les données (`~/maquis-donnees`) ne sont jamais touchées par une mise à jour.
 
-## Option 2 — Serveur avec Docker
+## Option 3 — Serveur avec Docker
 
 ```bash
 cd maquis-pro-manager
@@ -57,7 +105,7 @@ docker exec maquis cat /data/CODE-INSTALLATION.txt
 ```
 Placez un relais https devant (Caddy, Nginx…). Ici l'application tourne en continu : son planificateur interne produit les bilans à 03 h 00 précises.
 
-## Option 3 — Essai sur un ordinateur
+## Option 4 — Essai sur un ordinateur
 
 ```bash
 cd maquis-pro-manager && npm install && npm start
