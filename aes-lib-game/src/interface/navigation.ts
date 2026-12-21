@@ -1,4 +1,4 @@
-// Navigation par adresse (#/ecran/parametre) : le bouton « retour »
+// Navigation par adresse (#ecran--parametre) : le bouton « retour »
 // d'Android ramène à l'écran précédent au lieu de quitter le jeu.
 import { useEffect, useState } from 'react';
 
@@ -7,9 +7,13 @@ export interface Route {
   param?: string;
 }
 
+// Format : #ecran ou #ecran--parametre (lettres, chiffres et tirets seulement :
+// ce format simple passe partout, y compris dans les aperçus intégrés).
+// L'ancien format #/ecran/parametre est encore compris.
 export function lireRoute(): Route {
   const h = window.location.hash.replace(/^#\/?/, '');
-  const [nom, param] = h.split('/');
+  const i = h.indexOf('--');
+  const [nom, param] = h.includes('/') ? h.split('/') : i >= 0 ? [h.slice(0, i), h.slice(i + 2)] : [h];
   return { nom: nom || 'menu', param: param ? decodeURIComponent(param) : undefined };
 }
 
@@ -18,7 +22,7 @@ function signaler() {
 }
 
 export function naviguer(nom: string, param?: string, remplacer = false) {
-  const url = '#/' + nom + (param ? '/' + encodeURIComponent(param) : '');
+  const url = '#' + nom + (param ? '--' + encodeURIComponent(param) : '');
   if (remplacer) window.history.replaceState({ aes: true }, '', url);
   else window.history.pushState({ aes: true }, '', url);
   signaler();

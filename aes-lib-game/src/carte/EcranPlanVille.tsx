@@ -283,9 +283,9 @@ export default function EcranPlanVille({ villeId }: { villeId: string }) {
                     setChoisi(l.nom);
                   }}
                 >
-                  <circle r={choisi === l.nom ? 36 : 28} fill={COULEURS_LIEU[l.type]} stroke="#0a0e11" strokeWidth={5} />
+                  <circle r={choisi === l.nom ? 36 : 28} fill={l.phase === 2 ? COULEURS_LIEU.mission2 : COULEURS_LIEU[l.type]} stroke="#0a0e11" strokeWidth={5} />
                   <text y={10} textAnchor="middle" fontSize={28} fontWeight={900} fill="#1b1408" stroke="none">
-                    {l.type === 'marche' ? 'M' : l.type === 'mission2' ? '2' : '1'}
+                    {l.type === 'marche' ? 'M' : String(l.phase ?? 1)}
                   </text>
                   <text y={-40} textAnchor="middle" fontSize={30} fill="#fff" stroke="#0a0e11" strokeWidth={7} fontWeight={800}>
                     {l.nom}
@@ -329,7 +329,7 @@ export default function EcranPlanVille({ villeId }: { villeId: string }) {
             <span className="petit texte-2">
               {choix.type === 'marche'
                 ? 'Cœur de la vie de la ville : à protéger, beaucoup de civils.'
-                : choix.type === 'mission2' || choix.nom === ville.missions.phase2.lieu
+                : choix.phase === 2
                   ? `Phase 2 — ${ville.missions.phase2.titre}`
                   : `Phase 1 — ${ville.missions.phase1.titre}`}
             </span>

@@ -25,6 +25,8 @@ export interface LieuPlan {
   nom: string;
   position: Point;
   type: 'marche' | 'mission1' | 'mission2' | 'aeroport';
+  /** Phase de mission concernée (objectifs seulement). */
+  phase?: 1 | 2;
 }
 export interface Plan {
   taille: number;
@@ -153,9 +155,9 @@ export function genererPlan(ville: VilleCampagne, autres: { nom: string; lat: nu
         { x: p.x - dx, y: p.y - dy },
         { x: p.x + dx, y: p.y + dy },
       ];
-      lieux.push({ nom, position: p, type: 'aeroport' });
+      lieux.push({ nom, position: p, type: 'aeroport', phase: type === 'mission1' ? 1 : 2 });
     } else {
-      lieux.push({ nom, position: versXY(angle, 150 + alea() * 230), type });
+      lieux.push({ nom, position: versXY(angle, 150 + alea() * 230), type, phase: type === 'mission1' ? 1 : 2 });
     }
   };
   const base = alea() * 360;

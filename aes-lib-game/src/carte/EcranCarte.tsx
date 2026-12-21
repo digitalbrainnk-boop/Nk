@@ -159,8 +159,13 @@ export default function EcranCarte({ villeFocus }: { villeFocus?: string }) {
     select(svg.current).transition().duration(250).call(comportement.current.scaleBy, facteur);
   }
 
-  // Désélectionne quand on dézoome nettement au-delà de la sélection.
+  // Désélectionne quand le joueur dézoome nettement au-delà de la sélection
+  // (seulement en dézoomant : un zoom vers une ville ne doit rien effacer).
+  const spanPrecedent = useRef(span);
   useEffect(() => {
+    const dezoome = span > spanPrecedent.current;
+    spanPrecedent.current = span;
+    if (!dezoome) return;
     if (selection.region && span > 14) setSelection((s) => ({ pays: s.pays }));
     else if (selection.pays && span > 32) setSelection({});
   }, [span, selection]);
