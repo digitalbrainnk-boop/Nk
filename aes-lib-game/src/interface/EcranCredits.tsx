@@ -1,0 +1,149 @@
+// Crédits : équipe, sources des cartes et licences, bibliothèques, répliques locales.
+import { useEffect, useState } from 'react';
+import { CAMPAGNE } from '../campagne/moteur';
+import { REPLIQUES } from '../sons/repliques';
+import { Ecran, Embleme, Section } from './Composants';
+
+interface Rapport {
+  genereLe: string;
+  sources: { nom: string; licence: string; url: string; depot: string }[];
+  ecarts: string[];
+  controles: string[];
+}
+
+const BIBLIOTHEQUES = [
+  { nom: 'React', licence: 'MIT', role: 'interface' },
+  { nom: 'd3-geo, d3-zoom, d3-selection, d3-transition', licence: 'ISC', role: 'projection et zoom de la carte' },
+  { nom: 'topojson-client / topojson-server / topojson-simplify', licence: 'ISC', role: 'cartes compactes hors connexion' },
+  { nom: 'Vite', licence: 'MIT', role: 'fabrication de l’application' },
+  { nom: 'TypeScript', licence: 'Apache 2.0', role: 'langage' },
+];
+
+export function EcranCredits() {
+  const [rapport, setRapport] = useState<Rapport | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('./assets/cartes/rapport-cartes.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`erreur ${r.status}`))))
+      .then(setRapport)
+      .catch((e: Error) => setErreur(e.message));
+  }, []);
+
+  return (
+    <Ecran titre="Crédits">
+      <Section className="accent">
+        <div className="ligne" style={{ flexWrap: 'nowrap', gap: 14 }}>
+          <Embleme taille={64} />
+          <div>
+            <strong style={{ fontSize: '1.1rem' }}>AES LIB GAME</strong>
+            <div className="petit texte-2">Jeu de tir de reconquête territoriale. Version {__AES_BUILD__}.</div>
+          </div>
+        </div>
+        <p className="petit">
+          Conception, programmation, illustrations des soldats, emblème, icônes, musique et effets sonores : créations originales réalisées pour ce jeu. La musique
+          (djembé, balafon, kora) et les sons sont générés en direct par le téléphone : aucun enregistrement externe.
+        </p>
+      </Section>
+
+      <Section titre="Avertissement">
+        <p className="petit">{CAMPAGNE.avertissement}</p>
+        <p className="petit texte-2">
+          Les factions ennemies sont inventées : {Object.values(CAMPAGNE.factions)
+            .map((f) => f.nom)
+            .join(', ')}
+          . Le jeu ne vise aucun peuple, aucune ethnie et aucune religion. Aucun vrai site militaire n'est représenté.
+        </p>
+      </Section>
+
+      <Section titre="Cartes : sources et licences">
+        {erreur ? <p className="erreur">Rapport des cartes illisible ({erreur}).</p> : null}
+        {rapport ? (
+          <div className="colonne">
+            {rapport.sources.map((s) => (
+              <div key={s.nom} className="objet">
+                <div>
+                  <strong>{s.nom}</strong>
+                  <div className="petit">Licence : {s.licence}</div>
+                  <div className="tres-petit texte-2">
+                    {s.url} · {s.depot}
+                  </div>
+                </div>
+              </div>
+            ))}
+            <p className="tres-petit texte-2">
+              Les contours viennent uniquement de ces données (aucun tracé à la main), simplifiés pour le téléphone. Cartes générées le{' '}
+              {new Date(rapport.genereLe).toLocaleDateString('fr-FR')}. Les plans de ville sont schématiques (non géographiques).
+            </p>
+          </div>
+        ) : !erreur ? (
+          <p className="petit texte-2">Chargement…</p>
+        ) : null}
+      </Section>
+
+      {rapport ? (
+        <Section titre="Écarts connus dans les données">
+          <ul className="petit" style={{ margin: 0, paddingLeft: 18 }}>
+            {rapport.ecarts.map((e) => (
+              <li key={e} style={{ marginBottom: 6 }}>
+                {e}
+              </li>
+            ))}
+          </ul>
+          <div className="titre-section" style={{ marginTop: 10 }}>
+            Contrôles automatiques
+          </div>
+          <ul className="tres-petit texte-2" style={{ margin: 0, paddingLeft: 18 }}>
+            {rapport.controles.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      <Section titre="Répliques en langues locales (à vérifier)">
+        <p className="tres-petit texte-2">Toujours sous-titrées en français. Elles doivent être relues par des locuteurs natifs.</p>
+        <table className="tableau">
+          <thead>
+            <tr>
+              <th>Langue</th>
+              <th>Réplique</th>
+              <th>Sens</th>
+            </tr>
+          </thead>
+          <tbody>
+            {REPLIQUES.map((r) => (
+              <tr key={r.code + r.texte}>
+                <td>{r.langue}</td>
+                <td>
+                  <em>{r.texte}</em>
+                </td>
+                <td className="texte-2">{r.traduction}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+
+      <Section titre="Bibliothèques libres">
+        <table className="tableau">
+          <tbody>
+            {BIBLIOTHEQUES.map((b) => (
+              <tr key={b.nom}>
+                <td>{b.nom}</td>
+                <td className="texte-2">{b.role}</td>
+                <td>{b.licence}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+
+      <Section titre="Vie privée">
+        <p className="petit">
+          Tout reste sur ce téléphone : comptes, progression et photos de l'escouade. Le code PIN n'est jamais enregistré en clair (empreinte PBKDF2-SHA-256 avec sel).
+          Aucune publicité, aucun traceur, aucun achat.
+        </p>
+      </Section>
+    </Ecran>
+  );
+}

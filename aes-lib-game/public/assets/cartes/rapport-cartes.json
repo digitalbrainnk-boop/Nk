@@ -1,0 +1,34 @@
+{
+  "genereLe": "2026-12-21T16:33:33.307Z",
+  "sources": [
+    {
+      "nom": "Natural Earth 1:10m — Admin 0 (pays), Admin 1 (provinces/régions), lieux habités, fleuves, lacs, routes",
+      "licence": "Domaine public",
+      "url": "https://www.naturalearthdata.com",
+      "depot": "https://github.com/nvkelso/natural-earth-vector"
+    },
+    {
+      "nom": "geoBoundaries — Soudan ADM1 (Information Management Working Group (IMWG), OCHA ROSEA, 2020)",
+      "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+      "url": "https://www.geoboundaries.org",
+      "depot": "https://github.com/wmgeolab/geoBoundaries"
+    }
+  ],
+  "ecarts": [
+    "Burkina Faso : les données ouvertes datent de l'ancien découpage (13 régions, 45 provinces). Les 17 régions de 2025 sont reconstruites en regroupant les provinces.",
+    "Burkina Faso : les 2 provinces créées en 2025 (Dyamongou, chef-lieu Kantchari, issue de la Tapoa ; Karo-Peli, chef-lieu Arbinda, issue du Soum) n'ont pas encore de limites dans les données ouvertes : elles restent incluses dans leur province d'origine. Les limites des régions ne changent pas.",
+    "Burkina Faso : provinces renommées affichées avec leur nouveau nom (Sandbondtenga ex-Sanmatenga, Bassitenga ex-Oubritenga, Djelgodji ex-Soum, Koosin ex-Kossi — orthographe « Kossin » aussi vue —, Gobnangou ex-Tapoa — ce dernier nom vient d'une liste de juin 2025, à confirmer).",
+    "Burkina Faso : la région Bankui (Balé, Banwa, Mouhoun) est déduite par élimination après le retrait du Sourou, du Nayala et de la Kossi vers la région Sourou.",
+    "Mali : les données ouvertes ont 8 régions + le district de Bamako. Les régions créées depuis (Taoudéni, Ménaka, puis les 19 régions de la réforme de 2023) n'ont pas de limites disponibles en données ouvertes accessibles.",
+    "Soudan : 18 États + la zone d'Abyei (statut spécial) selon geoBoundaries / OCHA (2020). Natural Earth n'a que 17 États (pas de Kordofan-Occidental) : c'est pourquoi le Soudan vient de geoBoundaries.",
+    "Soudan : la source OCHA inclut le triangle de Hala'ib (zone disputée avec l'Égypte) dans l'État de la Mer Rouge ; le jeu l'affiche tel que fourni par la source, sans prendre position."
+  ],
+  "controles": [
+    "Burkina Faso : 45 provinces Natural Earth affectées une fois chacune aux 17 régions.",
+    "Burkina Faso : chaque chef-lieu est bien à l'intérieur de sa région (test point-dans-polygone).",
+    "Mali : chaque chef-lieu est bien à l'intérieur de sa région (test point-dans-polygone).",
+    "Niger : chaque chef-lieu est bien à l'intérieur de sa région (test point-dans-polygone).",
+    "Soudan : chaque chef-lieu est bien à l'intérieur de sa région (test point-dans-polygone).",
+    "Orientation des polygones vérifiée (aucun contour inversé)."
+  ]
+}

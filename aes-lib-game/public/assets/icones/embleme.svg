@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Emblème original AES LIB GAME : bouclier, trois chevrons (latérite, or, vert) et étoile. -->
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b363e"/>
+      <stop offset="1" stop-color="#151b20"/>
+    </linearGradient>
+  </defs>
+  <path d="M128 14 L224 50 L216 150 C208 196 172 226 128 244 C84 226 48 196 40 150 L32 50 Z" fill="url(#fond)" stroke="#e2a63b" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M60 150 L128 112 L196 150 L196 172 L128 134 L60 172 Z" fill="#b5532a"/>
+  <path d="M68 184 L128 150 L188 184 L188 202 L128 168 L68 202 Z" fill="#e2a63b"/>
+  <path d="M84 212 L128 186 L172 212 L164 222 L128 202 L92 222 Z" fill="#4caf6a"/>
+  <path d="M128 40 L140 76 L178 76 L147 98 L159 134 L128 112 L97 134 L109 98 L78 76 L116 76 Z" fill="#e2a63b"/>
+</svg>

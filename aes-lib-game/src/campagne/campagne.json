@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "avertissement": "Fiction se déroulant dans un futur proche. Les organisations ennemies, les personnages et les événements sont inventés. Aucun vrai dirigeant, aucune vraie victime, aucune vraie attaque n'est représenté.",
+  "xp": { "phase1": 60, "phase2": 100, "quete": 20, "defense": 40, "liptako": 150 },
+  "factions": {
+    "fdo": { "nom": "Front des Ombres", "description": "Organisation armée fictive qui rackette les routes et terrorise les villages. Fantassins, motos, pick-up armés, poseurs de mines et chefs de zone." },
+    "fe": { "nom": "Armée française (fiction)", "description": "Corps expéditionnaire fictif d'un futur proche : infanterie, forces spéciales, blindés, drones et hélicoptère. Apparaît au chapitre Niger." },
+    "msn": { "nom": "Milices du Scorpion Noir", "description": "Milices armées fictives qui bloquent les corridors humanitaires au Soudan." }
+  },
+  "typesMission": {
+    "assaut": "Assaut",
+    "infiltration": "Infiltration de nuit",
+    "convoi": "Convoi",
+    "otages": "Sauvetage d'otages",
+    "deminage": "Déminage",
+    "drone": "Opération drone",
+    "defense": "Défense par vagues",
+    "vehicules": "Combat de véhicules",
+    "boss": "Combat contre un boss",
+    "escorte": "Escorte",
+    "contre-embuscade": "Contre-embuscade"
+  },
+  "pays": [
+    {
+      "id": "bf",
+      "nom": "Burkina Faso",
+      "carte": "bf",
+      "armee": "Armée du Burkina Faso",
+      "principales": [
+        {
+          "id": "ouagadougou", "nom": "Ouagadougou", "lat": 12.37226, "lon": -1.52667, "region": "kadiogo", "decor": "ville-savane", "eau": "barrages",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Reprendre le QG", "lieu": "QG de commandement", "briefing": "Des combattants du Front des Ombres occupent le QG de la force commune. Reprenez le bâtiment étage par étage sans toucher le personnel civil retenu à l'intérieur.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Récupérer les registres radio intacts" }, { "id": "q2", "texte": "Aucun civil blessé" }] },
+            "phase2": { "type": "defense", "titre": "Sécuriser l'aéroport", "lieu": "Aéroport", "briefing": "Tenez la piste et le terminal pendant trois vagues, le temps que l'avion de ravitaillement se pose.", "ennemis": ["fdo"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Protéger la tour de contrôle" }, { "id": "q2", "texte": "Détruire les 2 pick-up armés" }] }
+          }
+        },
+        {
+          "id": "koudougou", "nom": "Koudougou", "lat": 12.25048, "lon": -2.36999, "region": "nando", "decor": "savane",
+          "missions": {
+            "phase1": { "type": "convoi", "titre": "Rétablir l'axe Ouest", "lieu": "Route nationale vers l'ouest", "briefing": "Ouvrez la route vers l'ouest : un barrage illégal bloque les camions de céréales à l'entrée de la ville.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Démonter le barrage en moins de 4 minutes" }, { "id": "q2", "texte": "Neutraliser le guetteur sur le château d'eau" }] },
+            "phase2": { "type": "escorte", "titre": "Escorter les camions", "lieu": "Gare routière", "briefing": "Escortez la colonne de camions jusqu'au marché central. Les motos ennemies harcèlent les flancs.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Abattre 5 motos" }] }
+          }
+        },
+        {
+          "id": "bobo-dioulasso", "nom": "Bobo-Dioulasso", "lat": 11.17998, "lon": -4.28998, "region": "guiriko", "decor": "verdure",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Protéger le corridor économique", "lieu": "Zone industrielle", "briefing": "Le Front des Ombres veut couper le corridor économique. Chassez ses tireurs de la zone industrielle.", "ennemis": ["fdo"], "meteo": "pluie", "quetes": [{ "id": "q1", "texte": "Sauver les 3 ouvriers piégés" }, { "id": "q2", "texte": "Précision supérieure à 60 %" }] },
+            "phase2": { "type": "deminage", "titre": "Sécuriser les dépôts", "lieu": "Dépôts de carburant", "briefing": "Des charges ont été posées dans les dépôts. Le caporal Ouédraogo doit les désamorcer pendant que l'escouade le couvre.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Désamorcer toutes les charges" }, { "id": "q2", "texte": "Capturer le poseur de mines vivant" }] }
+          }
+        },
+        {
+          "id": "kaya", "nom": "Kaya", "lat": 13.09038, "lon": -1.09005, "region": "kuilse", "decor": "sahel",
+          "missions": {
+            "phase1": { "type": "defense", "titre": "Défendre le verrou Centre-Nord", "lieu": "Poste de contrôle nord", "briefing": "Kaya est le verrou du Centre-Nord. Repoussez les vagues ennemies qui descendent vers la ville.", "ennemis": ["fdo"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Garder le poste à plus de 50 % d'intégrité" }, { "id": "q2", "texte": "Neutraliser le chef de zone" }] },
+            "phase2": { "type": "convoi", "titre": "Ouvrir le convoi", "lieu": "Route du nord", "briefing": "Ouvrez la route au premier convoi de ravitaillement vers les villages isolés.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Repérer les mines avec le drone" }, { "id": "q2", "texte": "Convoi arrivé en moins de 6 minutes" }] }
+          }
+        },
+        {
+          "id": "ouahigouya", "nom": "Ouahigouya", "lat": 13.57042, "lon": -2.41999, "region": "yaadga", "decor": "sahel",
+          "missions": {
+            "phase1": { "type": "contre-embuscade", "titre": "Contre-embuscade au Nord", "lieu": "Route de l'ouest", "briefing": "Une patrouille amie est prise en embuscade. Retournez la situation et dégagez la patrouille.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Tous les membres de la patrouille survivent" }, { "id": "q2", "texte": "Contourner par le lit de la rivière" }] },
+            "phase2": { "type": "infiltration", "titre": "Nuit sur le marché", "lieu": "Grand marché", "briefing": "De nuit, infiltrez le marché où le Front des Ombres stocke ses armes, sans donner l'alerte.", "ennemis": ["fdo"], "meteo": "clair", "nuit": true, "quetes": [{ "id": "q1", "texte": "Ne jamais être repéré" }, { "id": "q2", "texte": "Saisir la cache d'armes" }] }
+          }
+        },
+        {
+          "id": "fada-ngourma", "nom": "Fada N'Gourma", "lat": 12.055, "lon": 0.361, "region": "goulmou", "decor": "savane-foret",
+          "missions": {
+            "phase1": { "type": "deminage", "titre": "Déminer la route nationale", "lieu": "Route nationale", "briefing": "La route nationale est piégée sur plusieurs kilomètres. Avancez avec le détecteur et le drone.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucune mine déclenchée" }, { "id": "q2", "texte": "Trouver l'atelier des poseurs" }] },
+            "phase2": { "type": "assaut", "titre": "Libérer la forêt", "lieu": "Lisière de la forêt", "briefing": "Chassez les combattants réfugiés en lisière de forêt pour rendre les champs aux habitants.", "ennemis": ["fdo"], "meteo": "pluie", "quetes": [{ "id": "q1", "texte": "Capturer un chef de zone" }, { "id": "q2", "texte": "Aucun tir sur un ennemi qui se rend" }] }
+          }
+        },
+        {
+          "id": "dori", "nom": "Dori", "lat": 14.034, "lon": -0.028, "region": "liptako", "decor": "dunes",
+          "missions": {
+            "phase1": { "type": "vehicules", "titre": "Opération Liptako", "lieu": "Piste frontalière", "briefing": "Opération à la frontière : interceptez les pick-up armés qui traversent la zone des trois frontières.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Détruire 4 pick-up" }, { "id": "q2", "texte": "Protéger le campement des éleveurs" }] },
+            "phase2": { "type": "otages", "titre": "Sauver les otages", "lieu": "Ancien entrepôt", "briefing": "Des enseignants sont retenus dans un entrepôt. Libérez-les sans qu'aucun ne soit blessé.", "ennemis": ["fdo"], "meteo": "clair", "nuit": true, "quetes": [{ "id": "q1", "texte": "Libérer les otages en moins de 3 minutes" }, { "id": "q2", "texte": "Neutraliser le guetteur sans bruit" }] }
+          }
+        },
+        {
+          "id": "tenkodogo", "nom": "Tenkodogo", "lat": 11.7804, "lon": -0.3697, "region": "nakambe", "decor": "savane",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Reprendre le poste avancé", "lieu": "Poste avancé", "briefing": "Le poste avancé est tombé. Reprenez-le avant l'arrivée des renforts ennemis.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Reprendre le poste en moins de 5 minutes" }, { "id": "q2", "texte": "Récupérer la radio du poste" }] },
+            "phase2": { "type": "drone", "titre": "Surveillance du Nakambé", "lieu": "Pont du fleuve", "briefing": "Guidez le drone le long du fleuve pour repérer les passages ennemis et protéger le pont.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Marquer tous les passages" }, { "id": "q2", "texte": "Le pont reste intact" }] }
+          }
+        },
+        {
+          "id": "gaoua", "nom": "Gaoua", "lat": 10.325, "lon": -3.174, "region": "djoro", "decor": "falaises",
+          "missions": {
+            "phase1": { "type": "infiltration", "titre": "Sécuriser le Sud-Ouest", "lieu": "Collines du sud", "briefing": "Infiltrez les collines de nuit et localisez le camp du chef de zone du Sud-Ouest.", "ennemis": ["fdo"], "meteo": "pluie", "nuit": true, "quetes": [{ "id": "q1", "texte": "Photographier le camp avec le drone" }, { "id": "q2", "texte": "Ne déclencher aucune alarme" }] },
+            "phase2": { "type": "boss", "titre": "Le chef du Sud-Ouest", "lieu": "Camp ennemi", "briefing": "Assaut final sur le camp. Le chef de zone est protégé par sa garde rapprochée.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Capturer le chef vivant" }, { "id": "q2", "texte": "Libérer les villageois retenus" }] }
+          }
+        }
+      ],
+      "secondaires": [
+        { "id": "ziniare", "nom": "Ziniaré", "lat": 12.577, "lon": -1.293, "region": "oubri", "decor": "savane", "apres": "ouagadougou",
+          "missions": { "phase1": { "type": "assaut", "titre": "Nettoyer la route de Ziniaré", "lieu": "Entrée de la ville", "briefing": "Un groupe armé rançonne les voyageurs à l'entrée de la ville.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun voyageur blessé" }, { "id": "q2", "texte": "Saisir les motos" }] }, "phase2": { "type": "escorte", "titre": "Escorter le bus scolaire", "lieu": "École", "briefing": "Escortez le bus des élèves jusqu'à l'école.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Bus intact" }, { "id": "q2", "texte": "Moins de 4 minutes" }] } } },
+        { "id": "manga", "nom": "Manga", "lat": 11.662, "lon": -1.065, "region": "nazinon", "decor": "savane", "apres": "koudougou",
+          "missions": { "phase1": { "type": "deminage", "titre": "Champs piégés", "lieu": "Champs du sud", "briefing": "Des engins ont été cachés dans les champs. Rendez-les aux cultivateurs.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucune explosion" }, { "id": "q2", "texte": "Utiliser le drone 2 fois" }] }, "phase2": { "type": "defense", "titre": "Tenir le pont", "lieu": "Pont", "briefing": "Tenez le pont pendant deux vagues.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Pont intact" }, { "id": "q2", "texte": "Précision supérieure à 55 %" }] } } },
+        { "id": "dedougou", "nom": "Dédougou", "lat": 12.455, "lon": -3.464, "region": "bankui", "decor": "verdure", "apres": "koudougou",
+          "missions": { "phase1": { "type": "convoi", "titre": "Les greniers de Dédougou", "lieu": "Greniers", "briefing": "Protégez les greniers de céréales contre un pillage.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun grenier incendié" }, { "id": "q2", "texte": "Neutraliser le chef du raid" }] }, "phase2": { "type": "escorte", "titre": "Le marché du lundi", "lieu": "Marché", "briefing": "Sécurisez le marché le jour de la grande affluence.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Repérer le guetteur" }] } } },
+        { "id": "banfora", "nom": "Banfora", "lat": 10.63045, "lon": -4.76, "region": "tannounyan", "decor": "falaises", "apres": "bobo-dioulasso",
+          "missions": { "phase1": { "type": "infiltration", "titre": "Les falaises de Banfora", "lieu": "Falaises", "briefing": "De nuit, escaladez les falaises pour surprendre un poste de guet.", "ennemis": ["fdo"], "nuit": true, "quetes": [{ "id": "q1", "texte": "Ne pas être repéré" }, { "id": "q2", "texte": "Récupérer la carte ennemie" }] }, "phase2": { "type": "assaut", "titre": "La sucrerie", "lieu": "Sucrerie", "briefing": "Reprenez l'usine sucrière et rendez-la aux ouvriers.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Ouvriers saufs" }, { "id": "q2", "texte": "Moins de 5 minutes" }] } } },
+        { "id": "tougan", "nom": "Tougan", "lat": 13.069, "lon": -3.07, "region": "sourou", "decor": "sahel", "apres": "ouahigouya",
+          "missions": { "phase1": { "type": "contre-embuscade", "titre": "Embuscade du Sourou", "lieu": "Vallée du Sourou", "briefing": "Une colonne d'aide est bloquée dans la vallée.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Colonne intacte" }, { "id": "q2", "texte": "Contourner par l'est" }] }, "phase2": { "type": "defense", "titre": "Le barrage", "lieu": "Barrage", "briefing": "Défendez le barrage qui irrigue la vallée.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Barrage intact" }, { "id": "q2", "texte": "Abattre 3 motos" }] } } },
+        { "id": "djibo", "nom": "Djibo", "lat": 14.099, "lon": -1.627, "region": "soum", "decor": "dunes", "apres": "ouahigouya",
+          "missions": { "phase1": { "type": "convoi", "titre": "Ravitailler Djibo", "lieu": "Route de Djibo", "briefing": "Faites passer le convoi de vivres jusqu'à la ville.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Repérer les mines au drone" }] }, "phase2": { "type": "defense", "titre": "Tenir Djibo", "lieu": "Centre-ville", "briefing": "Tenez la ville pendant l'installation des secours.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Infirmerie intacte" }, { "id": "q2", "texte": "Précision supérieure à 60 %" }] } } },
+        { "id": "bogande", "nom": "Bogandé", "lat": 12.969, "lon": -0.138, "region": "sirba", "decor": "savane", "apres": "fada-ngourma",
+          "missions": { "phase1": { "type": "assaut", "titre": "La Sirba", "lieu": "Gué de la rivière", "briefing": "Reprenez le gué de la rivière tenu par des pick-up armés.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Détruire 2 pick-up" }, { "id": "q2", "texte": "Aucun civil touché" }] }, "phase2": { "type": "otages", "titre": "Le dispensaire", "lieu": "Dispensaire", "briefing": "Libérez le personnel du dispensaire.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Tous les soignants libres" }, { "id": "q2", "texte": "Moins de 3 minutes" }] } } },
+        { "id": "diapaga", "nom": "Diapaga", "lat": 12.077, "lon": 1.796, "region": "tapoa", "decor": "savane-foret", "apres": "fada-ngourma",
+          "missions": { "phase1": { "type": "infiltration", "titre": "Les parcs de l'Est", "lieu": "Lisière du parc", "briefing": "De nuit, localisez un camp caché en lisière du parc naturel.", "ennemis": ["fdo"], "nuit": true, "quetes": [{ "id": "q1", "texte": "Aucune alerte" }, { "id": "q2", "texte": "Marquer le camp au drone" }] }, "phase2": { "type": "vehicules", "titre": "La piste de Diapaga", "lieu": "Piste", "briefing": "Interceptez les motos qui fuient vers la frontière.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Abattre 6 motos" }, { "id": "q2", "texte": "Moins de 4 minutes" }] } } }
+      ]
+    },
+    {
+      "id": "mali",
+      "nom": "Mali",
+      "carte": "mali",
+      "armee": "Forces armées du Mali",
+      "principales": [
+        {
+          "id": "bamako", "nom": "Bamako", "lat": 12.65196, "lon": -8.00199, "region": "bamako", "decor": "ville-fleuve", "eau": "Niger",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Les ponts de Bamako", "lieu": "Pont sur le Niger", "briefing": "Des combattants tiennent un pont sur le Niger. Reprenez-le pour relier les deux rives.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Le pont reste intact" }, { "id": "q2", "texte": "Neutraliser les tireurs embusqués" }] },
+            "phase2": { "type": "defense", "titre": "La colline du Point G", "lieu": "Colline", "briefing": "Depuis la colline, le lieutenant Diallo couvre la ville pendant trois vagues.", "ennemis": ["fdo"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Précision supérieure à 70 %" }, { "id": "q2", "texte": "Protéger l'hôpital" }] }
+          }
+        },
+        {
+          "id": "segou", "nom": "Ségou", "lat": 13.43999, "lon": -6.26002, "region": "segou", "decor": "ville-fleuve", "eau": "Niger",
+          "missions": {
+            "phase1": { "type": "convoi", "titre": "La route du fleuve", "lieu": "Berges du Niger", "briefing": "Escortez les pirogues de ravitaillement le long des berges.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucune pirogue coulée" }, { "id": "q2", "texte": "Détruire le canon du ponton" }] },
+            "phase2": { "type": "deminage", "titre": "Les quais de Ségou", "lieu": "Quais", "briefing": "Déminez les quais avant le retour des pêcheurs.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucune mine déclenchée" }, { "id": "q2", "texte": "Capturer l'artificier" }] }
+          }
+        },
+        {
+          "id": "mopti", "nom": "Mopti", "lat": 14.48998, "lon": -4.18004, "region": "mopti", "decor": "terre-fleuve", "eau": "Niger et Bani",
+          "missions": {
+            "phase1": { "type": "otages", "titre": "Le port de Mopti", "lieu": "Port", "briefing": "Des commerçants sont retenus sur une barge. Libérez-les sans abîmer la cargaison.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Tous les otages libres" }, { "id": "q2", "texte": "Aucun tir sur un ennemi qui se rend" }] },
+            "phase2": { "type": "drone", "titre": "Le delta intérieur", "lieu": "Delta", "briefing": "Survolez le delta au drone pour suivre les pirogues ennemies.", "ennemis": ["fdo"], "meteo": "pluie", "quetes": [{ "id": "q1", "texte": "Repérer les 4 caches" }, { "id": "q2", "texte": "Drone jamais abattu" }] }
+          }
+        },
+        {
+          "id": "gao", "nom": "Gao", "lat": 16.26659, "lon": -0.05001, "region": "gao", "decor": "desert-terre", "eau": "Niger",
+          "missions": {
+            "phase1": { "type": "vehicules", "titre": "Les dunes de Gao", "lieu": "Dunes", "briefing": "Une colonne de pick-up approche par les dunes. Interceptez-la avant la ville.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Détruire 5 pick-up" }, { "id": "q2", "texte": "Aucun véhicule ami perdu" }] },
+            "phase2": { "type": "defense", "titre": "Le marché de Gao", "lieu": "Grand marché", "briefing": "Tenez le grand marché pendant que les familles reviennent.", "ennemis": ["fdo"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Neutraliser le chef de zone" }] }
+          }
+        },
+        {
+          "id": "tombouctou", "nom": "Tombouctou", "lat": 16.76659, "lon": -3.0166, "region": "tombouctou", "decor": "desert-terre",
+          "missions": {
+            "phase1": { "type": "infiltration", "titre": "Les ruelles de terre", "lieu": "Vieille ville", "briefing": "De nuit, progressez dans les ruelles de la vieille ville en épargnant les bâtiments de terre.", "ennemis": ["fdo"], "meteo": "clair", "nuit": true, "quetes": [{ "id": "q1", "texte": "Aucun bâtiment ancien endommagé" }, { "id": "q2", "texte": "Ne jamais être repéré" }] },
+            "phase2": { "type": "boss", "titre": "Le seigneur du sable", "lieu": "Porte du désert", "briefing": "Le chef de zone qui terrorise la région se replie vers le désert. Arrêtez-le.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Capturer le chef vivant" }, { "id": "q2", "texte": "Sauver les manuscrits volés" }] }
+          }
+        }
+      ],
+      "secondaires": [
+        { "id": "koulikoro", "nom": "Koulikoro", "lat": 12.88331, "lon": -7.54999, "region": "koulikoro", "decor": "ville-fleuve", "eau": "Niger", "apres": "bamako",
+          "missions": { "phase1": { "type": "convoi", "titre": "Le port fluvial", "lieu": "Port", "briefing": "Sécurisez le chargement des barges.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Barges intactes" }, { "id": "q2", "texte": "Moins de 5 minutes" }] }, "phase2": { "type": "defense", "titre": "Les collines", "lieu": "Collines", "briefing": "Tenez les collines au-dessus du port.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Précision supérieure à 60 %" }, { "id": "q2", "texte": "Aucun civil touché" }] } } },
+        { "id": "kayes", "nom": "Kayes", "lat": 14.44998, "lon": -11.44001, "region": "kayes", "decor": "falaises", "apres": "bamako",
+          "missions": { "phase1": { "type": "assaut", "titre": "La gare de Kayes", "lieu": "Gare", "briefing": "Reprenez l'ancienne gare ferroviaire.", "ennemis": ["fdo"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Saisir le dépôt d'armes" }] }, "phase2": { "type": "escorte", "titre": "La route de l'ouest", "lieu": "Route", "briefing": "Escortez les camions vers l'ouest.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Abattre 4 motos" }] } } },
+        { "id": "sikasso", "nom": "Sikasso", "lat": 11.32041, "lon": -5.68, "region": "sikasso", "decor": "verdure", "apres": "segou",
+          "missions": { "phase1": { "type": "infiltration", "titre": "Les vergers", "lieu": "Vergers", "briefing": "De nuit, traversez les vergers jusqu'au camp ennemi.", "ennemis": ["fdo"], "nuit": true, "quetes": [{ "id": "q1", "texte": "Aucune alerte" }, { "id": "q2", "texte": "Récupérer les plans" }] }, "phase2": { "type": "assaut", "titre": "Le tata", "lieu": "Ancien rempart", "briefing": "Chassez les combattants de l'ancien rempart.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Moins de 5 minutes" }, { "id": "q2", "texte": "Aucun civil touché" }] } } },
+        { "id": "menaka", "nom": "Ménaka", "lat": 15.91666, "lon": 2.4, "region": "gao", "decor": "dunes", "apres": "gao",
+          "missions": { "phase1": { "type": "vehicules", "titre": "Les pistes de Ménaka", "lieu": "Pistes", "briefing": "Interceptez les pick-up sur les pistes de l'est.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Détruire 3 pick-up" }, { "id": "q2", "texte": "Protéger les éleveurs" }] }, "phase2": { "type": "defense", "titre": "Le puits", "lieu": "Puits", "briefing": "Défendez le grand puits.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Puits intact" }, { "id": "q2", "texte": "Précision supérieure à 55 %" }] } } },
+        { "id": "kidal", "nom": "Kidal", "lat": 18.4411, "lon": 1.4078, "region": "kidal", "decor": "desert-rocheux", "apres": "gao",
+          "missions": { "phase1": { "type": "drone", "titre": "Les massifs", "lieu": "Massifs rocheux", "briefing": "Repérez au drone les caches dans les massifs.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Repérer 5 caches" }, { "id": "q2", "texte": "Drone jamais abattu" }] }, "phase2": { "type": "boss", "titre": "Le chef des massifs", "lieu": "Grotte", "briefing": "Arrêtez le chef de zone retranché dans les massifs.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Capturer le chef vivant" }, { "id": "q2", "texte": "Aucun allié blessé" }] } } }
+      ]
+    },
+    {
+      "id": "niger",
+      "nom": "Niger",
+      "carte": "niger",
+      "armee": "Forces armées du Niger",
+      "principales": [
+        {
+          "id": "niamey", "nom": "Niamey", "lat": 13.5186, "lon": 2.1148, "region": "niamey", "decor": "ville-fleuve", "eau": "Niger",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Les rives du fleuve", "lieu": "Rive droite", "briefing": "Le Front des Ombres profite du chaos pour attaquer la rive droite. Repoussez-le.", "ennemis": ["fdo"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Protéger le pont Kennedy" }, { "id": "q2", "texte": "Aucun civil touché" }] },
+            "phase2": { "type": "defense", "titre": "Bataille de l'aéroport", "lieu": "Aéroport", "briefing": "Bataille majeure : un corps expéditionnaire étranger (fiction) tente de reprendre l'aéroport. Tenez la piste face à l'infanterie, aux blindés et aux drones.", "ennemis": ["fe"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Détruire 2 blindés" }, { "id": "q2", "texte": "Abattre 4 drones" }] }
+          }
+        },
+        {
+          "id": "tillaberi", "nom": "Tillabéri", "lat": 14.21204, "lon": 1.45308, "region": "tillaberi", "decor": "sahel", "eau": "Niger",
+          "missions": {
+            "phase1": { "type": "contre-embuscade", "titre": "La route du fleuve", "lieu": "Route du nord", "briefing": "Une patrouille est prise entre deux feux sur la route du nord.", "ennemis": ["fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Patrouille intacte" }, { "id": "q2", "texte": "Neutraliser le mortier" }] },
+            "phase2": { "type": "infiltration", "titre": "Forces spéciales", "lieu": "Ancienne base logistique", "briefing": "De nuit, des forces spéciales étrangères (fiction) préparent un sabotage. Empêchez-le.", "ennemis": ["fe"], "meteo": "clair", "nuit": true, "quetes": [{ "id": "q1", "texte": "Ne jamais être repéré" }, { "id": "q2", "texte": "Saisir les charges" }] }
+          }
+        },
+        {
+          "id": "tahoua", "nom": "Tahoua", "lat": 14.89998, "lon": 5.25993, "region": "tahoua", "decor": "sahel",
+          "missions": {
+            "phase1": { "type": "vehicules", "titre": "Les plateaux de Tahoua", "lieu": "Plateau", "briefing": "Des blindés étrangers (fiction) progressent sur le plateau. Arrêtez-les au lance-roquettes.", "ennemis": ["fe"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Détruire 3 blindés" }, { "id": "q2", "texte": "Aucun allié perdu" }] },
+            "phase2": { "type": "drone", "titre": "Guerre des drones", "lieu": "Ville", "briefing": "Brouillez et abattez les drones ennemis qui survolent la ville.", "ennemis": ["fe"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Abattre 6 drones" }, { "id": "q2", "texte": "Aucun civil touché" }] }
+          }
+        },
+        {
+          "id": "agadez", "nom": "Agadez", "lat": 16.99587, "lon": 7.98281, "region": "agadez", "decor": "desert-terre",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Les portes du désert", "lieu": "Vieille ville", "briefing": "Reprenez la vieille ville de terre sans endommager le minaret.", "ennemis": ["fe", "fdo"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Aucun bâtiment ancien endommagé" }, { "id": "q2", "texte": "Précision supérieure à 60 %" }] },
+            "phase2": { "type": "boss", "titre": "L'hélicoptère d'Agadez", "lieu": "Plaine", "briefing": "Combat final du chapitre : abattez l'hélicoptère de combat (fiction) qui protège le repli ennemi.", "ennemis": ["fe"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Abattre l'hélicoptère en moins de 4 minutes" }, { "id": "q2", "texte": "Aucun allié perdu" }] }
+          }
+        }
+      ],
+      "secondaires": [
+        { "id": "dosso", "nom": "Dosso", "lat": 13.05002, "lon": 3.2, "region": "dosso", "decor": "savane", "apres": "niamey",
+          "missions": { "phase1": { "type": "convoi", "titre": "La route du sud", "lieu": "Route nationale", "briefing": "Ouvrez la route vers le sud.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Repérer les mines" }] }, "phase2": { "type": "escorte", "titre": "Le palais", "lieu": "Centre", "briefing": "Escortez les autorités locales jusqu'au centre-ville.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Escorte intacte" }, { "id": "q2", "texte": "Moins de 4 minutes" }] } } },
+        { "id": "maradi", "nom": "Maradi", "lat": 13.49164, "lon": 7.0964, "region": "maradi", "decor": "savane", "apres": "tahoua",
+          "missions": { "phase1": { "type": "assaut", "titre": "Le marché de Maradi", "lieu": "Marché", "briefing": "Chassez les pillards du grand marché.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Saisir les motos" }] }, "phase2": { "type": "defense", "titre": "Les greniers", "lieu": "Greniers", "briefing": "Défendez les greniers.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Greniers intacts" }, { "id": "q2", "texte": "Précision supérieure à 55 %" }] } } },
+        { "id": "zinder", "nom": "Zinder", "lat": 13.80008, "lon": 8.98332, "region": "zinder", "decor": "terre-rocheux", "apres": "tahoua",
+          "missions": { "phase1": { "type": "infiltration", "titre": "Le vieux quartier", "lieu": "Vieux quartier", "briefing": "De nuit, traversez le vieux quartier jusqu'au dépôt ennemi.", "ennemis": ["fdo"], "nuit": true, "quetes": [{ "id": "q1", "texte": "Aucune alerte" }, { "id": "q2", "texte": "Récupérer les documents" }] }, "phase2": { "type": "otages", "titre": "Le collège", "lieu": "Collège", "briefing": "Libérez les élèves retenus au collège.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Tous les élèves libres" }, { "id": "q2", "texte": "Moins de 3 minutes" }] } } },
+        { "id": "diffa", "nom": "Diffa", "lat": 13.31705, "lon": 12.60888, "region": "diffa", "decor": "dunes", "apres": "agadez",
+          "missions": { "phase1": { "type": "vehicules", "titre": "La Komadougou", "lieu": "Rivière", "briefing": "Interceptez les pick-up qui longent la rivière.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Détruire 3 pick-up" }, { "id": "q2", "texte": "Protéger les maraîchers" }] }, "phase2": { "type": "defense", "titre": "Le camp de secours", "lieu": "Camp", "briefing": "Protégez le camp de secours pendant la distribution.", "ennemis": ["fdo"], "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Neutraliser le chef de zone" }] } } }
+      ]
+    },
+    {
+      "id": "soudan",
+      "nom": "Soudan",
+      "carte": "soudan",
+      "armee": "Force commune AES (mission de fiction)",
+      "principales": [
+        {
+          "id": "khartoum", "nom": "Khartoum", "lat": 15.59002, "lon": 32.53223, "region": "khartoum", "decor": "ville-nil", "eau": "Nil Bleu et Nil Blanc",
+          "missions": {
+            "phase1": { "type": "assaut", "titre": "Le confluent", "lieu": "Pont du confluent", "briefing": "Des milices fictives bloquent le pont du confluent des deux Nils. Rouvrez-le aux civils.", "ennemis": ["msn"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Le pont reste intact" }, { "id": "q2", "texte": "Aucun civil touché" }] },
+            "phase2": { "type": "escorte", "titre": "Le corridor humanitaire", "lieu": "Avenue du Nil", "briefing": "Escortez les camions d'eau et de médicaments le long de l'avenue du Nil.", "ennemis": ["msn"], "meteo": "harmattan", "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Soigner 3 blessés avec l'adjudante Zara" }] }
+          }
+        },
+        {
+          "id": "omdurman", "nom": "Omdurman", "lat": 15.61668, "lon": 32.48002, "region": "khartoum", "decor": "ville-nil", "eau": "Nil",
+          "missions": {
+            "phase1": { "type": "infiltration", "titre": "Les souks de nuit", "lieu": "Grand souk", "briefing": "De nuit, infiltrez le grand souk où les milices stockent des armes.", "ennemis": ["msn"], "meteo": "clair", "nuit": true, "quetes": [{ "id": "q1", "texte": "Ne jamais être repéré" }, { "id": "q2", "texte": "Saisir la cache d'armes" }] },
+            "phase2": { "type": "defense", "titre": "Tenir la rive ouest", "lieu": "Rive ouest", "briefing": "Tenez la rive ouest pendant trois vagues.", "ennemis": ["msn"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Précision supérieure à 65 %" }, { "id": "q2", "texte": "Protéger le dispensaire" }] }
+          }
+        },
+        {
+          "id": "port-soudan", "nom": "Port-Soudan", "lat": 19.61579, "lon": 37.21643, "region": "mer-rouge", "decor": "cote", "eau": "Mer Rouge",
+          "missions": {
+            "phase1": { "type": "convoi", "titre": "Les quais", "lieu": "Port", "briefing": "Sécurisez le déchargement des navires d'aide.", "ennemis": ["msn"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucun conteneur détruit" }, { "id": "q2", "texte": "Neutraliser les tireurs des grues" }] },
+            "phase2": { "type": "deminage", "titre": "La route de l'intérieur", "lieu": "Route des montagnes", "briefing": "Déminez la route des montagnes vers l'intérieur du pays.", "ennemis": ["msn"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Aucune mine déclenchée" }, { "id": "q2", "texte": "Utiliser le drone 3 fois" }] }
+          }
+        },
+        {
+          "id": "el-fasher", "nom": "El-Fasher", "lat": 13.62998, "lon": 25.35002, "region": "darfour-nord", "decor": "sahel",
+          "missions": {
+            "phase1": { "type": "vehicules", "titre": "Les pistes du Darfour", "lieu": "Pistes", "briefing": "Interceptez les véhicules des milices qui coupent les routes du ravitaillement.", "ennemis": ["msn"], "meteo": "tempete", "quetes": [{ "id": "q1", "texte": "Détruire 5 véhicules" }, { "id": "q2", "texte": "Protéger le puits" }] },
+            "phase2": { "type": "boss", "titre": "Le Scorpion Noir", "lieu": "Ancien dépôt", "briefing": "Combat final : arrêtez le chef fictif des Milices du Scorpion Noir et rouvrez la ville aux secours.", "ennemis": ["msn"], "meteo": "clair", "quetes": [{ "id": "q1", "texte": "Capturer le chef vivant" }, { "id": "q2", "texte": "Aucun civil touché" }] }
+          }
+        }
+      ],
+      "secondaires": [
+        { "id": "wad-madani", "nom": "Wad Madani", "lat": 14.39996, "lon": 33.52001, "region": "jazira", "decor": "verdure", "eau": "Nil Bleu", "apres": "khartoum",
+          "missions": { "phase1": { "type": "convoi", "titre": "Les canaux", "lieu": "Canaux", "briefing": "Rouvrez les canaux d'irrigation.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Vannes intactes" }, { "id": "q2", "texte": "Moins de 5 minutes" }] }, "phase2": { "type": "defense", "titre": "Le pont", "lieu": "Pont", "briefing": "Tenez le pont sur le Nil Bleu.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Pont intact" }, { "id": "q2", "texte": "Précision supérieure à 60 %" }] } } },
+        { "id": "kassala", "nom": "Kassala", "lat": 15.45997, "lon": 36.39002, "region": "kassala", "decor": "desert-rocheux", "apres": "omdurman",
+          "missions": { "phase1": { "type": "infiltration", "titre": "Les montagnes de Taka", "lieu": "Montagnes", "briefing": "De nuit, contournez les montagnes jusqu'au camp.", "ennemis": ["msn"], "nuit": true, "quetes": [{ "id": "q1", "texte": "Aucune alerte" }, { "id": "q2", "texte": "Marquer le camp au drone" }] }, "phase2": { "type": "assaut", "titre": "Le marché", "lieu": "Marché", "briefing": "Reprenez le marché central.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Moins de 4 minutes" }] } } },
+        { "id": "el-obeid", "nom": "El-Obeid", "lat": 13.18329, "lon": 30.2167, "region": "kordofan-nord", "decor": "sahel", "apres": "port-soudan",
+          "missions": { "phase1": { "type": "escorte", "titre": "La gomme arabique", "lieu": "Entrepôts", "briefing": "Escortez les récoltes jusqu'aux entrepôts.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Aucun camion perdu" }, { "id": "q2", "texte": "Abattre 4 motos" }] }, "phase2": { "type": "defense", "titre": "La gare", "lieu": "Gare", "briefing": "Défendez la gare pendant l'arrivée du train d'aide.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Train intact" }, { "id": "q2", "texte": "Précision supérieure à 55 %" }] } } },
+        { "id": "nyala", "nom": "Nyala", "lat": 12.05997, "lon": 24.89, "region": "darfour-sud", "decor": "savane", "apres": "el-fasher",
+          "missions": { "phase1": { "type": "otages", "titre": "L'école de Nyala", "lieu": "École", "briefing": "Libérez les enseignants retenus.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Tous les otages libres" }, { "id": "q2", "texte": "Moins de 3 minutes" }] }, "phase2": { "type": "vehicules", "titre": "La route du sud", "lieu": "Route", "briefing": "Interceptez la colonne de véhicules en fuite.", "ennemis": ["msn"], "quetes": [{ "id": "q1", "texte": "Détruire 4 véhicules" }, { "id": "q2", "texte": "Aucun allié perdu" }] } } }
+      ]
+    }
+  ],
+  "liptako": [
+    { "id": "lg-1", "titre": "Trois frontières : la piste commune", "apres": "dori", "armees": ["bf", "mali", "niger"], "type": "convoi", "briefing": "Première opération commune des trois armées : ouvrir la piste qui relie les trois pays.", "quetes": [{ "id": "q1", "texte": "Aucun véhicule perdu" }, { "id": "q2", "texte": "Repérer les mines au drone" }] },
+    { "id": "lg-2", "titre": "Trois frontières : le marché des éleveurs", "apres": "gao", "armees": ["bf", "mali", "niger"], "type": "defense", "briefing": "Protégez le grand marché aux bestiaux de la zone des trois frontières.", "quetes": [{ "id": "q1", "texte": "Aucun civil touché" }, { "id": "q2", "texte": "Neutraliser le chef de zone" }] },
+    { "id": "lg-3", "titre": "Trois frontières : le fleuve", "apres": "tillaberi", "armees": ["bf", "mali", "niger"], "type": "infiltration", "briefing": "De nuit, les trois armées remontent le fleuve pour démanteler le dernier camp du Front des Ombres.", "quetes": [{ "id": "q1", "texte": "Ne jamais être repéré" }, { "id": "q2", "texte": "Capturer le chef vivant" }] }
+  ]
+}

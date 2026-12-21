@@ -1,0 +1,133 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { compteActif, deconnecter, type Compte } from './comptes/comptes';
+import { chargerSauvegarde } from './comptes/sauvegarde';
+import { EcranConnexion } from './comptes/EcranConnexion';
+import { EcranProfil } from './comptes/EcranProfil';
+import { EcranCampagne } from './campagne/EcranCampagne';
+import { EcranBriefing } from './campagne/EcranBriefing';
+import { EcranEscouade } from './escouade/EcranEscouade';
+import { EcranSoldat } from './escouade/EcranSoldat';
+import { EcranMenu } from './interface/EcranMenu';
+import { EcranArmurerie } from './interface/EcranArmurerie';
+import { EcranReglages } from './interface/EcranReglages';
+import { EcranCredits } from './interface/EcranCredits';
+import { EcranSurvie } from './interface/EcranSurvie';
+import { FournisseurJoueur, useJoueur } from './interface/joueur';
+import { MiseAJour } from './interface/MiseAJour';
+import { naviguer, useRoute } from './interface/navigation';
+import { arreterMusique, demarrerMusique } from './sons/musique';
+
+// La carte (d3, données géographiques) n'est chargée qu'à la demande.
+const EcranCarte = lazy(() => import('./carte/EcranCarte'));
+const EcranPlanVille = lazy(() => import('./carte/EcranPlanVille'));
+
+function Routeur() {
+  const route = useRoute();
+  switch (route.nom) {
+    case 'campagne':
+      return <EcranCampagne paysInitial={route.param} />;
+    case 'briefing':
+      return <EcranBriefing villeId={route.param ?? ''} />;
+    case 'carte':
+      return (
+        <Suspense fallback={<div className="chargement">Chargement de la carte…</div>}>
+          <EcranCarte villeFocus={route.param} />
+        </Suspense>
+      );
+    case 'ville':
+      return (
+        <Suspense fallback={<div className="chargement">Chargement du plan…</div>}>
+          <EcranPlanVille villeId={route.param ?? ''} />
+        </Suspense>
+      );
+    case 'escouade':
+      return <EcranEscouade />;
+    case 'soldat':
+      return <EcranSoldat soldatId={route.param ?? ''} />;
+    case 'armurerie':
+      return <EcranArmurerie />;
+    case 'profil':
+      return <EcranProfil />;
+    case 'reglages':
+      return <EcranReglages />;
+    case 'credits':
+      return <EcranCredits />;
+    case 'survie':
+      return <EcranSurvie />;
+    default:
+      return <EcranMenu />;
+  }
+}
+
+/** Lance la musique des menus après le premier geste (règle des navigateurs). */
+function Musique() {
+  const { sauvegarde } = useJoueur();
+  const volume = sauvegarde.reglages.volumeMusique;
+  const [geste, setGeste] = useState(false);
+  useEffect(() => {
+    if (geste) return;
+    const ok = () => setGeste(true);
+    window.addEventListener('pointerdown', ok, { once: true });
+    return () => window.removeEventListener('pointerdown', ok);
+  }, [geste]);
+  useEffect(() => {
+    if (!geste) return;
+    if (volume > 0) demarrerMusique();
+    else arreterMusique();
+  }, [geste, volume]);
+  useEffect(() => {
+    const pause = () => (document.visibilityState === 'hidden' ? arreterMusique() : geste && volume > 0 && demarrerMusique());
+    document.addEventListener('visibilitychange', pause);
+    return () => {
+      document.removeEventListener('visibilitychange', pause);
+      arreterMusique();
+    };
+  }, [geste, volume]);
+  return null;
+}
+
+export function App() {
+  const [compte, setCompte] = useState<Compte | null>(() => compteActif());
+  const [toast, setToast] = useState<string | null>(null);
+  const minuterie = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const notifier = useCallback((m: string) => {
+    setToast(m);
+    clearTimeout(minuterie.current);
+    minuterie.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const deconnexion = useCallback(() => {
+    arreterMusique();
+    deconnecter();
+    setCompte(null);
+    naviguer('menu', undefined, true);
+  }, []);
+
+  const sauvegarde = useMemo(() => (compte ? chargerSauvegarde(compte.id) : null), [compte]);
+
+  return (
+    <>
+      {compte && sauvegarde ? (
+        <FournisseurJoueur key={compte.id} compte={compte} sauvegardeInitiale={sauvegarde} onDeconnexion={deconnexion} notifier={notifier}>
+          <Musique />
+          <Routeur />
+        </FournisseurJoueur>
+      ) : (
+        <EcranConnexion
+          onConnecte={(c) => {
+            setCompte(c);
+            naviguer('menu', undefined, true);
+          }}
+          notifier={notifier}
+        />
+      )}
+      <MiseAJour />
+      {toast ? (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.cache-cartes/
+*.log
+.env
+.env.local
+android/app/build/
