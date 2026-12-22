@@ -1,0 +1,66 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "soldat_h3",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 23,
+  "gender": 1,
+  "ageYears": 24,
+  "muscle": 0.6,
+  "weight": 0.5,
+  "height": 0.5,
+  "skin": "young_african_male",
+  "hair": "crop_taper",
+  "hairColor": "#141210",
+  "facialHair": "stubble",
+  "beardColor": "#141210",
+  "top": "fatigue_shirt",
+  "bottom": "fatigue_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "utility_belt",
+   "watch"
+  ],
+  "garmentStyles": {
+   "fatigue_shirt": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "fatigue_pants": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "baseball_cap": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "backpack": {
+    "pattern": "solid",
+    "color": "#55573a"
+   },
+   "utility_belt": {
+    "pattern": "khaki",
+    "color": "#5e5640"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#1a1a1a"
+   }
+  },
+  "outfit": "none",
+  "hat": "baseball_cap",
+  "carry": "backpack"
+ }
+}

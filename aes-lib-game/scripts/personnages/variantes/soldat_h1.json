@@ -29,6 +29,9 @@
   "accessories": [
    "tactical_vest",
    "helmet",
+   "aviators",
+   "neck_scarf",
+   "gloves",
    "utility_belt"
   ],
   "garmentStyles": {
@@ -44,11 +47,27 @@
    },
    "tactical_vest": {
     "pattern": "solid",
-    "color": "#4f5236"
+    "color": "#7a6a4b"
    },
    "helmet": {
     "pattern": "solid",
-    "color": "#5e5f42"
+    "color": "#a8946f"
+   },
+   "gloves": {
+    "pattern": "leather",
+    "color": "#8a7354"
+   },
+   "utility_belt": {
+    "pattern": "khaki",
+    "color": "#6e6046"
+   },
+   "aviators": {
+    "pattern": "solid",
+    "color": "#1c1c1c"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#9a8664"
    }
   },
   "outfit": "none"

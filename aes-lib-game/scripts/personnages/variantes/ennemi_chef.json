@@ -29,12 +29,13 @@
   "accessories": [
    "tactical_vest",
    "beret",
-   "sunglasses"
+   "sunglasses",
+   "neck_scarf"
   ],
   "garmentStyles": {
    "uniform_shirt_long": {
     "pattern": "solid",
-    "color": "#3a3a3f"
+    "color": "#4a4636"
    },
    "cargo_pants": {
     "pattern": "solid",
@@ -47,6 +48,10 @@
    "beret": {
     "pattern": "solid",
     "color": "#1e1e22"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#8c7b5c"
    }
   },
   "outfit": "none"

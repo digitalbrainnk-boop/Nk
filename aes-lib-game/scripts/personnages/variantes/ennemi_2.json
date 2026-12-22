@@ -21,26 +21,37 @@
   "skin": "young_african_male",
   "hair": "short02",
   "hairColor": "#141210",
-  "top": "techwear_jacket",
+  "top": "fatigue_shirt",
   "bottom": "cargo_pants",
   "shoes": "sneakers",
   "accessories": [
+   "face_mask",
    "goggles",
-   "neck_scarf",
-   "utility_belt"
+   "utility_belt",
+   "crossed_straps"
   ],
   "garmentStyles": {
-   "techwear_jacket": {
-    "pattern": "solid",
-    "color": "#3a3631"
+   "fatigue_shirt": {
+    "pattern": "camo",
+    "color": "#8a7a57",
+    "color2": "#5a4a33"
    },
    "cargo_pants": {
-    "pattern": "solid",
-    "color": "#463c33"
+    "pattern": "camo",
+    "color": "#4b5333",
+    "color2": "#2e3423"
    },
-   "neck_scarf": {
-    "pattern": "solid",
-    "color": "#23211e"
+   "face_mask": {
+    "pattern": "jersey",
+    "color": "#3b3934"
+   },
+   "crossed_straps": {
+    "pattern": "leather",
+    "color": "#3a2a1b"
+   },
+   "utility_belt": {
+    "pattern": "khaki",
+    "color": "#4e4635"
    }
   },
   "outfit": "none"

@@ -24,32 +24,42 @@
   "beardColor": "#151311",
   "top": "uniform_shirt_long",
   "bottom": "cargo_pants",
-  "shoes": "combat_boots",
+  "shoes": "slides",
   "accessories": [
    "tactical_vest",
    "face_mask",
-   "neck_scarf"
+   "neck_scarf",
+   "crossed_straps"
   ],
   "garmentStyles": {
    "uniform_shirt_long": {
-    "pattern": "solid",
-    "color": "#2e2c29"
+    "pattern": "camo",
+    "color": "#4a5433",
+    "color2": "#2b3021"
    },
    "cargo_pants": {
-    "pattern": "solid",
-    "color": "#3b3a30"
+    "pattern": "khaki",
+    "color": "#5a5040"
    },
    "tactical_vest": {
     "pattern": "solid",
-    "color": "#2b2620"
+    "color": "#39342a"
    },
    "face_mask": {
-    "pattern": "solid",
-    "color": "#1e1c1a"
+    "pattern": "jersey",
+    "color": "#2e2a23"
+   },
+   "crossed_straps": {
+    "pattern": "leather",
+    "color": "#3a2a1b"
+   },
+   "slides": {
+    "pattern": "leather",
+    "color": "#2a211a"
    },
    "neck_scarf": {
     "pattern": "solid",
-    "color": "#4a4236"
+    "color": "#8c7b5c"
    }
   },
   "outfit": "none"

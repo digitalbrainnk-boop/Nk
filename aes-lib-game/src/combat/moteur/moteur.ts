@@ -26,13 +26,13 @@ import { armeCombat, degatsADistance, degatsExplosion, GRENADES_COMBAT, type Arm
 import { Constructeur } from './constructeur';
 import { Controles, type Entrees } from './controles';
 import { Effets } from './effets';
-import { creerDrapeau, creerDrone, creerVueArme, couleursTenue, PEAUX, styleCivil, styleEnnemi, styleSoldat, type VueArme } from './modeles';
+import { creerDrapeau, creerDrone, creerHumain, creerVueArme, couleursTenue, PEAUX, styleCivil, styleEnnemi, styleSoldat, type PoseHumain, type VueArme } from './modeles';
 import type { Monde, Point3 } from './monde';
 import type { DefinitionMission, ResultatCombat } from './mission';
 import type { Cible, Ordre, SourceDegats } from './types';
 import { Pickup } from './vehicules';
 import { configurerMateriaux, RIDES } from './materiaux';
-import { reglerObservateur } from './personnages';
+import { reglerObservateur, type VariantePersonnage } from './personnages';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
 import type { Difficulte } from '../../campagne/types';
 import type { Soldat } from '../../escouade/soldats';
@@ -403,13 +403,22 @@ export class Moteur {
       ralenti: 1,
     };
 
+    // Coéquipiers : chacun garde son allure (béret rouge, forces spéciales, patrouille), sans doublon
+    const pris = new Set<VariantePersonnage>();
+    const lookCoequipier = (id: string, i: number): VariantePersonnage => {
+      const prefere: Record<string, VariantePersonnage> = { zongo: 'soldat_h2', sawadogo: 'soldat_h1', ouedraogo: 'soldat_h3', diallo: 'soldat_h1', maiga: 'soldat_h3', zara: 'soldat_f' };
+      let v = prefere[id] ?? (['soldat_h1', 'soldat_h2', 'soldat_h3'] as const)[i % 3];
+      if (pris.has(v) && v !== 'soldat_f') v = (['soldat_h1', 'soldat_h3', 'soldat_h2'] as const).find((x) => !pris.has(x)) ?? v;
+      pris.add(v);
+      return v;
+    };
     // Coéquipiers
     if (!this.mission.sansCoequipiers) {
       o.coequipiers.slice(0, 2).forEach((s, i) => {
         const a = new Agent({
           type: 'allie',
           camp: 'allie',
-          style: styleSoldat(s.pays, o.armurerie.tenue, PEAUX[(i * 3 + 1) % PEAUX.length], s.armeFavorite.startsWith('sn') ? 'sniper' : s.armeFavorite.startsWith('mt') ? 'lourde' : 'fusil', s.id === 'zara', s.id === 'zara' ? 'soldat_f' : i % 2 ? 'soldat_h2' : 'soldat_h1'),
+          style: styleSoldat(s.pays, o.armurerie.tenue, PEAUX[(i * 3 + 1) % PEAUX.length], s.armeFavorite.startsWith('sn') ? 'sniper' : s.armeFavorite.startsWith('mt') ? 'lourde' : 'fusil', s.id === 'zara', lookCoequipier(s.id, i)),
           nom: `${s.grade} ${s.nom}`,
           vie: 70 + s.stats.vie * 6,
           // derrière le joueur, un de chaque côté
@@ -1609,6 +1618,16 @@ export class Moteur {
       p.subir(99999, { pos: this.joueur.pos, camp: 'allie', joueur: true, explosion: true });
       this.explosionVehicule(p);
     }
+  }
+  /** Pose un personnage immobile (revue des tenues et des allures). */
+  debugPersonnage(variante: VariantePersonnage, x: number, z: number, yaw: number, tenue = this.o.armurerie.tenue, pose: PoseHumain = 'normal') {
+    const style = variante.startsWith('soldat') ? styleSoldat('bf', tenue, PEAUX[0], 'fusil', false, variante) : variante.startsWith('ennemi') ? { ...styleEnnemi('fantassin', Math.random), variante } : { ...styleCivil(Math.random), variante };
+    const h = creerHumain(style);
+    h.racine.position.set(x, this.monde.hauteurSol(x, z, 3), z);
+    h.racine.rotation.y = yaw;
+    for (let k = 0; k < 30; k++) h.animer(0.05, 0, false, pose, 0);
+    this.scene.add(h.racine);
+    return h;
   }
   debugInteragir() {
     this.interactionCourante?.action();

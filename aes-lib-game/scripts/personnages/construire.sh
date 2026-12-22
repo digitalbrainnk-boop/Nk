@@ -20,7 +20,12 @@ for f in "$ICI"/variantes/*.json; do
   # version allégée pour les personnages lointains (même squelette, même image)
   (cd "$OUTILS_GLB" && node "$ICI/simplifier.mjs" "$TRAVAIL/x/$n/$n.glb" "$TRAVAIL/simpl/${n}_loin.glb" 2400 "$RETIRER,Eyelashes" libre)
   TEINTE=""
-  case "$n" in soldat_*) TEINTE="Fatigue shirt,Fatigue pants" ;; esac
+  # matières camouflées recolorées selon la tenue choisie dans l'armurerie
+  case "$n" in
+    soldat_h2) TEINTE="Fatigue shirt,Fatigue pants,Tactical vest" ;;
+    soldat_h3) TEINTE="Fatigue shirt,Fatigue pants,Cap" ;;
+    soldat_*) TEINTE="Fatigue shirt,Fatigue pants" ;;
+  esac
   python3 -I "$ICI/empaqueter.py" personnage "$TRAVAIL/simpl/$n.glb:$TRAVAIL/simpl/${n}_loin.glb" "$SORTIE" "$n" "$TEINTE"
 done
 # pistolet (exporté à part)

@@ -38,6 +38,7 @@ import { Tampon, coul } from './geometrie';
 export type VariantePersonnage =
   | 'soldat_h1'
   | 'soldat_h2'
+  | 'soldat_h3'
   | 'soldat_f'
   | 'ennemi_1'
   | 'ennemi_2'
@@ -49,7 +50,7 @@ export type VariantePersonnage =
   | 'civil_f2'
   | 'civil_f3';
 
-export const VARIANTES: VariantePersonnage[] = ['soldat_h1', 'soldat_h2', 'soldat_f', 'ennemi_1', 'ennemi_2', 'ennemi_chef', 'civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
+export const VARIANTES: VariantePersonnage[] = ['soldat_h1', 'soldat_h2', 'soldat_h3', 'soldat_f', 'ennemi_1', 'ennemi_2', 'ennemi_chef', 'civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
 export const CIVILS: VariantePersonnage[] = ['civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
 
 /** Noms des clips dans animations.glb. */

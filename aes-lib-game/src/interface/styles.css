@@ -299,6 +299,7 @@ svg.carte .marqueur.secondaire circle.fond { stroke: #f4ead6; stroke-width: 1.5;
 .echantillon-tenue.tenue-laterite { background: radial-gradient(circle at 35% 35%, #b5532a 0 22%, transparent 23%), radial-gradient(circle at 70% 70%, #5e3a24 0 25%, transparent 26%), #8a5a3a; }
 .echantillon-tenue.tenue-nuit { background: radial-gradient(circle at 30% 40%, #3b4a5a 0 22%, transparent 23%), radial-gradient(circle at 70% 65%, #1b2530 0 25%, transparent 26%), #2a3644; }
 .echantillon-tenue.tenue-desert { background: radial-gradient(circle at 30% 30%, #e6cf9c 0 22%, transparent 23%), radial-gradient(circle at 70% 70%, #b89b66 0 25%, transparent 26%), #d4b984; }
+.echantillon-tenue.tenue-faso { background: radial-gradient(circle at 28% 32%, #4f6834 0 20%, transparent 21%), radial-gradient(circle at 68% 62%, #3e3022 0 18%, transparent 19%), radial-gradient(circle at 75% 22%, #4f6834 0 12%, transparent 13%), #9c8a4c; }
 .echantillon-tenue.tenue-savane { background: radial-gradient(circle at 30% 35%, #6f7d3c 0 22%, transparent 23%), radial-gradient(circle at 70% 65%, #a8894f 0 25%, transparent 26%), #4f5e2f; }
 .echantillon-tenue.tenue-honneur { background: linear-gradient(135deg, #1d3b2a 0 45%, var(--or) 45% 55%, #1d3b2a 55%); }
 

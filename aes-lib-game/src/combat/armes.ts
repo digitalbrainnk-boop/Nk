@@ -53,6 +53,7 @@ export const ACCESSOIRES: Equipement[] = [
 
 export const TENUES: Equipement[] = [
   { id: 'tenue-sahel', nom: 'Camouflage sahélien', xpRequise: 0, description: 'Sable, ocre et kaki : la tenue de base de la force commune.' },
+  { id: 'tenue-faso', nom: 'Camouflage vert-ocre', xpRequise: 0, description: 'Vert, ocre et brun : le camouflage des troupes en défilé.' },
   { id: 'tenue-laterite', nom: 'Camouflage latérite', xpRequise: 300, description: 'Tons rouge-brun des pistes de latérite.' },
   { id: 'tenue-nuit', nom: 'Tenue de nuit', xpRequise: 900, description: 'Bleu-gris sombre pour les opérations nocturnes.' },
   { id: 'tenue-desert', nom: 'Tenue désert', xpRequise: 1500, description: 'Pour les dunes du Nord, de Tombouctou et d\'Agadez.' },

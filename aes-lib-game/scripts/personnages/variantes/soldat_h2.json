@@ -28,7 +28,10 @@
   "shoes": "combat_boots",
   "accessories": [
    "tactical_vest",
-   "helmet"
+   "beret",
+   "sunglasses",
+   "neck_scarf",
+   "sport_gloves"
   ],
   "garmentStyles": {
    "fatigue_shirt": {
@@ -42,12 +45,25 @@
     "color2": "#ffffff"
    },
    "tactical_vest": {
-    "pattern": "solid",
-    "color": "#4a4c34"
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
    },
-   "helmet": {
+   "beret": {
     "pattern": "solid",
-    "color": "#5a5c40"
+    "color": "#9a1a1c"
+   },
+   "sunglasses": {
+    "pattern": "solid",
+    "color": "#141414"
+   },
+   "sport_gloves": {
+    "pattern": "leather",
+    "color": "#a08562"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#4f5a34"
    }
   },
   "outfit": "none"

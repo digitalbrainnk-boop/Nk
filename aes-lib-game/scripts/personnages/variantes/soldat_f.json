@@ -26,7 +26,8 @@
   "shoes": "combat_boots",
   "accessories": [
    "tactical_vest",
-   "helmet"
+   "helmet",
+   "gloves"
   ],
   "garmentStyles": {
    "fatigue_shirt": {
@@ -45,7 +46,11 @@
    },
    "helmet": {
     "pattern": "solid",
-    "color": "#5e5f42"
+    "color": "#55593c"
+   },
+   "gloves": {
+    "pattern": "leather",
+    "color": "#7d6a50"
    }
   },
   "outfit": "none"
