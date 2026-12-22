@@ -10,6 +10,7 @@ import { sonClic } from '../sons/audio';
 import { CAMPAGNE, contreAttaqueActive, etatVille, infoVille, ORDRE_PAYS, paysOuvert } from './moteur';
 import type { Mission, Phase } from './types';
 import { unitesDe } from '../ennemis/unites';
+import { adresseMission, missionJouable } from '../combat/modes';
 
 const METEO: Record<string, string> = { clair: 'Ciel clair', harmattan: 'Harmattan', tempete: 'Tempête de sable', pluie: 'Pluie' };
 
@@ -201,10 +202,60 @@ export function EcranBriefing({ villeId }: { villeId: string }) {
       </Section>
 
       <Section titre="Lancer la mission">
-        <p className="info">
-          Pas encore jouable : le combat FPS (mission d'Ouagadougou) et l'Opération rapide arrivent à l'<strong>étape 2</strong>. Ton choix de soldat et d'armes est déjà
-          enregistré.
-        </p>
+        {etat === 'verrouillee' ? (
+          <p className="info">
+            <IconeCadenas width={16} /> Ville verrouillée : {raisonVerrou}
+          </p>
+        ) : missionJouable(ville.id, 'phase1') ? (
+          <div className="colonne">
+            <button
+              className={`bouton plein ${!p?.phase1 ? 'principal' : ''}`}
+              onClick={() => {
+                sonClic();
+                naviguer('mission', adresseMission(ville.id, 'phase1'));
+              }}
+            >
+              {p?.phase1 ? 'Rejouer' : 'Jouer'} la phase 1 : {ville.missions.phase1.titre}
+            </button>
+            <button
+              className={`bouton plein ${p?.phase1 && !p?.phase2 ? 'principal' : ''}`}
+              disabled={!p?.phase1}
+              onClick={() => {
+                sonClic();
+                naviguer('mission', adresseMission(ville.id, 'phase2'));
+              }}
+            >
+              {p?.phase1 ? (p?.phase2 ? 'Rejouer' : 'Jouer') : 'Verrouillée —'} la phase 2 : {ville.missions.phase2.titre}
+            </button>
+            {!p?.phase1 ? <p className="tres-petit texte-2">La phase 2 s'ouvre quand la phase 1 est réussie.</p> : null}
+            {!sauvegarde.tutorielFait ? (
+              <button
+                className="bouton plein discret"
+                onClick={() => {
+                  sonClic();
+                  naviguer('entrainement');
+                }}
+              >
+                Conseillé d'abord : Entraînement (2 minutes)
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="colonne">
+            <p className="info">
+              Le combat de {ville.nom} arrive à l'<strong>étape 3</strong> (reste du Burkina) ou plus tard pour les autres pays. Seule Ouagadougou est jouable pour l'instant.
+            </p>
+            <button
+              className="bouton plein"
+              onClick={() => {
+                sonClic();
+                naviguer('rapide');
+              }}
+            >
+              Jouer une Opération rapide en attendant
+            </button>
+          </div>
+        )}
       </Section>
     </Ecran>
   );

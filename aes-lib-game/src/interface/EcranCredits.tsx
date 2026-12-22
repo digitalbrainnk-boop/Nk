@@ -16,6 +16,8 @@ const BIBLIOTHEQUES = [
   { nom: 'd3-geo, d3-zoom, d3-selection, d3-transition', licence: 'ISC', role: 'projection et zoom de la carte' },
   { nom: 'topojson-client / topojson-server / topojson-simplify', licence: 'ISC', role: 'cartes compactes hors connexion' },
   { nom: 'Vite', licence: 'MIT', role: 'fabrication de l’application' },
+  { nom: 'Three.js', licence: 'MIT', role: 'rendu 3D des missions' },
+  { nom: 'Capacitor', licence: 'MIT', role: 'application Android (APK)' },
   { nom: 'TypeScript', licence: 'Apache 2.0', role: 'langage' },
 ];
 

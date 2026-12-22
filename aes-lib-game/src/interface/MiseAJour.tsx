@@ -11,7 +11,9 @@ export function MiseAJour() {
   const [enAttente, setEnAttente] = useState<ServiceWorker | null>(null);
 
   useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    // Dans l'APK, les fichiers sont déjà dans l'application : pas de service worker.
+    const natif = !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+    if (!import.meta.env.PROD || natif || !('serviceWorker' in navigator)) return;
     let rechargement = false;
     const surChangement = () => {
       if (rechargement || !miseAJourDemandee) return;

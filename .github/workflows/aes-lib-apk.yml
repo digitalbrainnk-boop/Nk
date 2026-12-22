@@ -1,0 +1,137 @@
+# AES LIB GAME : fabrique l'APK Android signé et le publie dans les Releases.
+# La clé de signature n'est jamais dans le dépôt : elle vient des secrets
+# AES_CLE_APK (fichier de clé en base64) et AES_CLE_MDP (mot de passe).
+name: AES LIB GAME — APK Android
+
+on:
+  push:
+    branches: [claude/sharp-bohr-jz4063]
+    paths:
+      - 'aes-lib-game/**'
+      - '.github/workflows/aes-lib-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aes-lib-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: aes-lib-game
+    env:
+      VERSION: 0.2.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Vérifier la clé de signature (secrets)
+        env:
+          AES_CLE_APK: ${{ secrets.AES_CLE_APK }}
+          AES_CLE_MDP: ${{ secrets.AES_CLE_MDP }}
+        run: |
+          if [ -z "$AES_CLE_APK" ] || [ -z "$AES_CLE_MDP" ]; then
+            echo "::error title=Clé de signature manquante::Ajoutez les secrets AES_CLE_APK et AES_CLE_MDP dans Settings > Secrets and variables > Actions, puis relancez ce travail (Re-run)."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: aes-lib-game/package-lock.json
+
+      - name: Installer
+        run: npm ci
+
+      - name: Tests automatiques
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Fabriquer l'application web
+        run: npm run build
+
+      - name: Copier l'application dans le projet Android
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Préparer le SDK Android
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          OUTIL="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$OUTIL" --licenses > /dev/null || true
+          "$OUTIL" --install "platforms;android-37" > /dev/null
+
+      - name: Recréer la clé depuis les secrets
+        env:
+          AES_CLE_APK: ${{ secrets.AES_CLE_APK }}
+        run: |
+          printf '%s' "$AES_CLE_APK" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/aes-lib-game.jks"
+          test -s "$RUNNER_TEMP/aes-lib-game.jks" || { echo "::error title=Clé illisible::Le secret AES_CLE_APK n'est pas un fichier de clé en base64 valide."; exit 1; }
+
+      - name: Fabriquer l'APK signé
+        working-directory: aes-lib-game/android
+        env:
+          AES_KEYSTORE: ${{ runner.temp }}/aes-lib-game.jks
+          AES_KEYSTORE_PASSWORD: ${{ secrets.AES_CLE_MDP }}
+          AES_VERSION_CODE: ${{ github.run_number }}
+          AES_VERSION_NAME: ${{ env.VERSION }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Vérifier la signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error title=APK absent::Gradle n'a pas produit $APK (APK non signé ?)."; exit 1; }
+          SIGNER=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$SIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/signature.txt"
+          mkdir -p "$RUNNER_TEMP/sortie"
+          cp "$APK" "$RUNNER_TEMP/sortie/AES-LIB-GAME-$VERSION.apk"
+          cp "$APK" "$RUNNER_TEMP/sortie/AES-LIB-GAME.apk"
+          {
+            echo "### APK AES LIB GAME $VERSION"
+            echo '```'
+            grep -i "SHA-256" "$RUNNER_TEMP/signature.txt" || true
+            echo '```'
+            echo "Taille : $(du -h "$APK" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AES-LIB-GAME-${{ env.VERSION }}
+          path: ${{ runner.temp }}/sortie/AES-LIB-GAME-${{ env.VERSION }}.apk
+          retention-days: 30
+
+      - name: Publier dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="APK Android d'AES LIB GAME (version $VERSION, commit ${GITHUB_SHA::7}). Android 8 ou plus récent. Installez-le par-dessus la version précédente : vos comptes et votre progression sont gardés."
+          gh release create "aes-lib-game-v$VERSION" "$RUNNER_TEMP/sortie/AES-LIB-GAME-$VERSION.apk" \
+            --target "$GITHUB_SHA" --title "AES LIB GAME $VERSION" --notes "$NOTES" --latest=false
+          gh release view aes-lib-game-apk > /dev/null 2>&1 || gh release create aes-lib-game-apk \
+            --target "$GITHUB_SHA" --title "AES LIB GAME — dernier APK" --latest=false \
+            --notes "Lien fixe vers le dernier APK d'AES LIB GAME (mis à jour à chaque version)."
+          gh release upload aes-lib-game-apk "$RUNNER_TEMP/sortie/AES-LIB-GAME.apk" --clobber
+          gh release edit aes-lib-game-apk --notes "Dernier APK : version $VERSION (commit ${GITHUB_SHA::7}). $NOTES"
+
+      - name: Expliquer l'échec
+        if: failure()
+        run: |
+          for f in "$RUNNER_TEMP/gradle.log" "$RUNNER_TEMP/tests.log"; do
+            [ -f "$f" ] || continue
+            grep -E "What went wrong|FAILED|error:|Error:|> " "$f" | grep -v "^> Task" | head -25 | while IFS= read -r l; do
+              echo "::error title=$(basename "$f")::$l"
+            done
+          done

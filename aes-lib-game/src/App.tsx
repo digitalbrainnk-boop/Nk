@@ -12,6 +12,8 @@ import { EcranArmurerie } from './interface/EcranArmurerie';
 import { EcranReglages } from './interface/EcranReglages';
 import { EcranCredits } from './interface/EcranCredits';
 import { EcranSurvie } from './interface/EcranSurvie';
+import { EcranOperationRapide } from './combat/EcranOperationRapide';
+import { lireModeCampagne, lireModeRapide, type ModeCombat } from './combat/modes';
 import { FournisseurJoueur, useJoueur } from './interface/joueur';
 import { MiseAJour } from './interface/MiseAJour';
 import { naviguer, useRoute } from './interface/navigation';
@@ -20,6 +22,30 @@ import { arreterMusique, demarrerMusique } from './sons/musique';
 // La carte (d3, données géographiques) n'est chargée qu'à la demande.
 const EcranCarte = lazy(() => import('./carte/EcranCarte'));
 const EcranPlanVille = lazy(() => import('./carte/EcranPlanVille'));
+// Le moteur 3D (Three.js) aussi : il n'est téléchargé qu'au premier combat.
+const EcranCombat = lazy(() => import('./combat/EcranCombat'));
+
+/** Écrans de combat : pas de musique de menu. */
+export const ROUTES_COMBAT = ['mission', 'rapide-jeu', 'entrainement'];
+
+function Combat({ genre, param }: { genre: 'campagne' | 'rapide' | 'entrainement'; param?: string }) {
+  const mode = useMemo<ModeCombat | null>(() => (genre === 'entrainement' ? { genre } : genre === 'rapide' ? lireModeRapide(param) : lireModeCampagne(param)), [genre, param]);
+  if (!mode) {
+    return (
+      <div className="chargement">
+        <p>Mission introuvable.</p>
+        <button className="bouton principal" onClick={() => naviguer('menu', undefined, true)}>
+          Menu
+        </button>
+      </div>
+    );
+  }
+  return (
+    <Suspense fallback={<div className="chargement">Chargement du moteur 3D…</div>}>
+      <EcranCombat mode={mode} />
+    </Suspense>
+  );
+}
 
 function Routeur() {
   const route = useRoute();
@@ -54,6 +80,14 @@ function Routeur() {
       return <EcranCredits />;
     case 'survie':
       return <EcranSurvie />;
+    case 'rapide':
+      return <EcranOperationRapide />;
+    case 'mission':
+      return <Combat key={route.param} genre="campagne" param={route.param} />;
+    case 'rapide-jeu':
+      return <Combat key={route.param} genre="rapide" param={route.param} />;
+    case 'entrainement':
+      return <Combat key="entrainement" genre="entrainement" />;
     default:
       return <EcranMenu />;
   }
@@ -62,7 +96,8 @@ function Routeur() {
 /** Lance la musique des menus après le premier geste (règle des navigateurs). */
 function Musique() {
   const { sauvegarde } = useJoueur();
-  const volume = sauvegarde.reglages.volumeMusique;
+  const combat = ROUTES_COMBAT.includes(useRoute().nom);
+  const volume = combat ? 0 : sauvegarde.reglages.volumeMusique;
   const [geste, setGeste] = useState(false);
   useEffect(() => {
     if (geste) return;

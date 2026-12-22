@@ -14,15 +14,19 @@
     "portraits": "node scripts/generer-portraits.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "d3-geo": "^3.1.2",
     "d3-selection": "^3.0.1",
     "d3-transition": "^3.0.2",
     "d3-zoom": "^3.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.188.0",
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/d3-geo": "^3.1.1",
     "@types/d3-selection": "^3.0.14",
     "@types/d3-transition": "^3.0.9",
@@ -30,6 +34,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-server": "^3.0.4",
     "@types/topojson-simplify": "^3.0.3",

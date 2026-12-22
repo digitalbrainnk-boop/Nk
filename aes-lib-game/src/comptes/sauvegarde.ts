@@ -38,6 +38,16 @@ export interface Sauvegarde {
 }
 
 export const DISPOSITION_DEFAUT: Reglages['dispositionBoutons'] = {
+  tirer: { x: 87, y: 70 },
+  viser: { x: 73, y: 86 },
+  recharger: { x: 95, y: 46 },
+  grenade: { x: 82, y: 47 },
+  accroupir: { x: 64, y: 88 },
+  competence: { x: 71, y: 63 },
+};
+
+/** Disposition par défaut de l'étape 1 (remplacée : elle chevauchait la mini-carte en paysage). */
+const DISPOSITION_ETAPE1: Reglages['dispositionBoutons'] = {
   tirer: { x: 88, y: 66 },
   viser: { x: 76, y: 80 },
   recharger: { x: 92, y: 40 },
@@ -168,6 +178,9 @@ export function validerSauvegarde(brut: unknown): Sauvegarde {
     const p = disp[b];
     if (estObjet(p)) dispositionBoutons[b] = { x: nombre(p.x, dispositionBoutons[b].x, 0, 100), y: nombre(p.y, dispositionBoutons[b].y, 0, 100) };
   }
+  // jamais déplacés par le joueur : on passe à la nouvelle disposition par défaut
+  const ancienne = (Object.keys(DISPOSITION_ETAPE1) as BoutonCombat[]).every((b) => dispositionBoutons[b].x === DISPOSITION_ETAPE1[b].x && dispositionBoutons[b].y === DISPOSITION_ETAPE1[b].y);
+  if (ancienne) Object.assign(dispositionBoutons, structuredClone(DISPOSITION_DEFAUT));
 
   return {
     version: 1,

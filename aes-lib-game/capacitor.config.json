@@ -1,0 +1,14 @@
+{
+  "appId": "com.aeslibgame.app",
+  "appName": "AES LIB GAME",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#151b20",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -21,6 +21,7 @@ export function reglerSons(r: { volumeEffets: number; volumeMusique: number; vib
   vibrationsActives = r.vibrations;
 }
 export const volumeMusiqueActuel = () => volumeMusique;
+export const volumeEffetsActuel = () => volumeEffets;
 
 export function vibrer(motif: number | number[]) {
   if (!vibrationsActives || typeof navigator === 'undefined' || !('vibrate' in navigator)) return;

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AES LIB GAME</string>
+    <string name="title_activity_main">AES LIB GAME</string>
+    <string name="package_name">com.aeslibgame.app</string>
+    <string name="custom_url_scheme">com.aeslibgame.app</string>
+</resources>

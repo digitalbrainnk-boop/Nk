@@ -7,7 +7,7 @@ Application web installable sur Android (PWA), qui marche **100 % hors connexion
 
 ---
 
-## Où en est le jeu ? (étape 1 sur 5)
+## Où en est le jeu ? (étape 2 sur 5)
 
 | Partie | État |
 |---|---|
@@ -16,13 +16,30 @@ Application web installable sur Android (PWA), qui marche **100 % hors connexion
 | Menu, Profil (grade, XP, médailles), Réglages, Crédits | ✅ fait |
 | Escouade de 6 soldats, import / recadrage de photo | ✅ fait |
 | Cartes réelles du Burkina Faso, du Mali, du Niger et du Soudan (4 niveaux de zoom) | ✅ fait |
-| Campagne : villes, ordre de déblocage, briefings, journal radio | ✅ fait (les missions ne se jouent pas encore) |
+| Campagne : villes, ordre de déblocage, briefings, journal radio | ✅ fait |
 | Armurerie (déblocage par XP) | ✅ fait |
 | Mode hors connexion + mise à jour sans bloquer l'ancienne version | ✅ fait |
-| Combat FPS 3D (mission d'Ouagadougou), Opération rapide, tutoriel, premier APK | ⏳ étape 2 |
-| Reste du Burkina, armes en jeu, ennemis, coéquipiers IA | ⏳ étape 3 |
-| Mali, Niger, véhicules, boss | ⏳ étape 4 |
-| Soudan, mode Survie jouable, voix, optimisation | ⏳ étape 5 |
+| Combat FPS 3D : Ouagadougou phase 1 (QG, 3 étages) et phase 2 (aéroport, 3 vagues, pick-up armés) | ✅ étape 2 |
+| Opération rapide (3 types, jour/aube/nuit, 4 météos), Entraînement (tutoriel en 10 étapes) | ✅ étape 2 |
+| Bilan : 3 étoiles (temps, précision, civils), XP, quêtes, déblocages | ✅ étape 2 |
+| APK Android signé, fabriqué par GitHub Actions et publié dans les Releases | ✅ étape 2 (il faut d'abord ajouter les 2 secrets, voir plus bas) |
+| Reste du Burkina (missions des autres villes), nouvelles unités ennemies | ⏳ étape 3 |
+| Mali, Niger, véhicules pilotables, boss | ⏳ étape 4 |
+| Soudan, mode Survie jouable, voix enregistrées, musique de combat, optimisation | ⏳ étape 5 |
+
+### Commandes en combat
+
+| Téléphone (paysage) | Clavier / souris |
+|---|---|
+| Pouce gauche n'importe où à gauche : joystick (pousser à fond vers l'avant = courir) | Z Q S D ou W A S D, Maj pour courir |
+| Glisser à droite (ou sur TIRER) : regarder | Souris (cliquer dans le jeu pour la capturer) |
+| TIRER (maintenir), VISER (bascule), RECH., GREN., ACCR., COMP. | Clic gauche, clic droit, R, G, C / Ctrl, F / Q |
+| Toucher le panneau de l'arme : changer d'arme | 1, 2 ou Tab |
+| Suivre / Tenir / Attaquer (en haut à droite) | 3, 4, 5 |
+| Bouton d'action (libérer, ramasser, hisser le drapeau) | E ou Espace |
+| II : pause | Échap ou P |
+
+Les boutons se déplacent et se redimensionnent dans **Réglages**.
 
 ---
 
@@ -47,10 +64,12 @@ npm install
 npm run dev        # serveur de développement
 npm run build      # vérification TypeScript + fabrication dans dist/
 npm run preview    # tester la version fabriquée
-npm test           # tests automatiques (comptes, XP, déblocage, sauvegarde, cartes)
+npm test           # tests automatiques (comptes, XP, déblocage, sauvegarde, cartes, combat)
 ```
 
-Node.js 20 ou plus récent.
+Node.js 22 ou plus récent (Node 24 pour les commandes Capacitor `npx cap …`).
+
+Mode test du combat : ajouter `?debug=1` à l'adresse affiche les images par seconde et expose `window.__aesMoteur` (téléportation, ennemis éliminés, temps accéléré) pour les tests automatiques.
 
 ### Dossiers
 
@@ -60,7 +79,10 @@ Node.js 20 ou plus récent.
 | `src/escouade/` | les 6 soldats, portraits, recadrage photo |
 | `src/carte/` | carte interactive (d3-geo + d3-zoom), plans de ville schématiques |
 | `src/campagne/` | `campagne.json` (villes, coordonnées, missions, récompenses) et moteur de progression |
-| `src/combat/` | catalogue de l'armurerie (le combat 3D arrive à l'étape 2) |
+| `src/combat/` | catalogue de l'armurerie, écran de combat, HUD, bilan, notation, application du résultat |
+| `src/combat/moteur/` | moteur FPS (Three.js) : monde et collisions, navigation A*, couverts, IA (ennemis, coéquipiers, civils, otages), armes, grenades, véhicules, météo, effets |
+| `src/combat/missions/` | QG et aéroport d'Ouagadougou, Opération rapide (quartier généré), Entraînement |
+| `android/` | projet Android (Capacitor) : icônes, écran de démarrage, plein écran, signature lue dans les secrets |
 | `src/ennemis/` | catalogue des ennemis fictifs (unités, comportements de l’IA) et réglages des 3 difficultés |
 | `src/interface/` | écrans, thème, navigation (le bouton retour d'Android fonctionne) |
 | `src/sons/` | musique djembé / balafon / kora et effets, générés en direct (Web Audio) ; répliques radio |
@@ -121,8 +143,27 @@ Elles sont toujours sous-titrées en français.
 
 ---
 
+## APK Android (GitHub Actions)
+
+À chaque envoi sur la branche `claude/sharp-bohr-jz4063`, le workflow **AES LIB GAME — APK Android** lance les tests, fabrique le jeu, puis l'APK signé, et le publie :
+- une release par version : `aes-lib-game-v0.2.N` ;
+- un lien fixe vers le dernier APK : release **`aes-lib-game-apk`**, fichier `AES-LIB-GAME.apk`.
+
+**Toujours la même clé de signature** (sinon Android refuse d'installer la mise à jour). Elle n'est jamais dans le dépôt : elle est dans deux secrets du dépôt GitHub.
+
+1. Sur GitHub (navigateur du téléphone) : dépôt **Nk** → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+2. Nom `AES_CLE_APK` : colle tout le contenu du fichier `AES_CLE_APK.txt` (la clé en base64).
+3. Nom `AES_CLE_MDP` : colle le contenu de `AES_CLE_MDP.txt` (le mot de passe).
+4. Onglet **Actions** → **AES LIB GAME — APK Android** → dernier passage → **Re-run jobs**.
+
+Garde une copie privée des fichiers de clé (par exemple dans un coffre de mots de passe). Si elle est perdue, les prochains APK devront être installés après avoir désinstallé l'ancien (la progression du téléphone serait perdue : exporte-la avant depuis le Profil).
+
+Installer : télécharge `AES-LIB-GAME.apk` depuis la release `aes-lib-game-apk`, ouvre-le et autorise l'installation depuis le navigateur si Android le demande. Android 8 ou plus récent. Seules permissions : Internet (chargement interne) et vibreur.
+
+---
+
 ## Licences
 
 - Code, illustrations, emblème, musique et sons : créations originales pour AES LIB GAME.
 - Natural Earth : domaine public. geoBoundaries (OCHA) : CC BY 3.0 IGO.
-- Bibliothèques : React (MIT), d3 (ISC), topojson (ISC), Vite (MIT), TypeScript (Apache 2.0).
+- Bibliothèques : React (MIT), d3 (ISC), topojson (ISC), Three.js (MIT), Capacitor (MIT), Vite (MIT), TypeScript (Apache 2.0).

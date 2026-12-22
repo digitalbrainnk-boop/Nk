@@ -4,7 +4,9 @@ import { naviguer } from './navigation';
 import { Barre, Embleme, Insigne } from './Composants';
 import {
   IconeArmurerie,
+  IconeBouclier,
   IconeBriefing,
+  IconeCible,
   IconeCampagne,
   IconeCarte,
   IconeCredits,
@@ -94,6 +96,8 @@ export function EcranMenu() {
 
         <nav className="grille-menu" aria-label="Menu principal">
           <Tuile nom="Campagne" detail="Progression, villes, journal radio" icone={<IconeCampagne />} vers="campagne" />
+          <Tuile nom="Opération rapide" detail="Mission courte, quartier au hasard" icone={<IconeCible />} vers="rapide" />
+          <Tuile nom="Entraînement" detail={sauvegarde.tutorielFait ? 'Tutoriel terminé ✓' : 'Tutoriel de 2 minutes'} icone={<IconeBouclier />} vers="entrainement" pastille={sauvegarde.tutorielFait ? undefined : 'Conseillé'} />
           <Tuile nom="Carte" detail="4 pays, régions, villes" icone={<IconeCarte />} vers="carte" />
           <Tuile nom="Survie" detail="Meilleurs scores" icone={<IconeSurvie />} vers="survie" pastille="Étape 5" />
           <Tuile nom="Escouade" detail="6 soldats, photos" icone={<IconeEscouade />} vers="escouade" />

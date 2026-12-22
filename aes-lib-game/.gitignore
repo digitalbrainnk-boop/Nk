@@ -5,3 +5,9 @@ dist/
 .env
 .env.local
 android/app/build/
+
+# Clés de signature : JAMAIS dans le dépôt (elles vont dans les secrets GitHub)
+*.jks
+*.keystore
+*.p12
+AES_CLE_*.txt
