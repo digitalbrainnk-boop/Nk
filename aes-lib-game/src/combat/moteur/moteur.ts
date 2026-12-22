@@ -1,7 +1,9 @@
 // Moteur de combat FPS : rendu Three.js, joueur, armes, grenades,
 // compétences, ordres aux coéquipiers, IA, missions et HUD.
 import {
+  ACESFilmicToneMapping,
   CanvasTexture,
+  PCFShadowMap,
   Group,
   HemisphereLight,
   DirectionalLight,
@@ -29,6 +31,7 @@ import type { Monde, Point3 } from './monde';
 import type { DefinitionMission, ResultatCombat } from './mission';
 import type { Cible, Ordre, SourceDegats } from './types';
 import { Pickup } from './vehicules';
+import { configurerMateriaux, RIDES } from './materiaux';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
 import type { Difficulte } from '../../campagne/types';
 import type { Soldat } from '../../escouade/soldats';
@@ -296,11 +299,18 @@ export class Moteur {
     this.ratioPixels = this.ratioMax;
     this.renderer.setPixelRatio(this.ratioPixels);
     this.renderer.autoClear = false;
-    if (g === 'eleve') this.renderer.shadowMap.enabled = true;
+    // rendu réaliste : tons « cinéma » (ACES) et ombres du soleil
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    if (g !== 'bas') {
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = PCFShadowMap;
+    }
     o.canvas.addEventListener('webglcontextlost', this.surPerteContexte);
+    configurerMateriaux(g);
 
     this.camera.rotation.order = 'YXZ';
-    this.decor = new Decor(this.scene, this.mission.ambiance, g === 'eleve');
+    this.decor = new Decor(this.scene, this.mission.ambiance, g === 'eleve' ? 'douces' : g === 'moyen' ? 'simples' : 'aucune', this.renderer, g !== 'bas');
+    this.renderer.toneMappingExposure = this.decor.reglage.exposition;
     this.effets = new Effets(this.scene);
     this.eclairBouche = new PointLight(0xffc070, 0, 8, 2);
     this.scene.add(this.eclairBouche);
@@ -311,15 +321,15 @@ export class Moteur {
     const alea = () => ((graine = (graine * 1664525 + 1013904223) >>> 0) / 4294967296);
     this.constructeur = new Constructeur(this.mission.limites, this.mission.palette, alea);
     const { depart, yaw } = this.mission.construire(this.constructeur);
-    const { maillage, monde } = this.constructeur.finaliser(this.mission.espacementNav ?? 1.6);
+    const { maillage, monde, vegetation } = this.constructeur.finaliser(this.mission.espacementNav ?? 1.6, { qualite: g, ombres: g !== 'bas' });
     this.monde = monde;
-    if (g === 'eleve') {
+    if (g !== 'bas') {
       maillage.castShadow = true;
       maillage.receiveShadow = true;
     }
-    this.scene.add(maillage);
+    this.scene.add(maillage, vegetation);
     const sol = this.constructeur.creerSol(Math.max(this.mission.limites.x1 - this.mission.limites.x0, this.mission.limites.z1 - this.mission.limites.z0) + 500);
-    sol.receiveShadow = g === 'eleve';
+    sol.receiveShadow = g !== 'bas';
     this.scene.add(sol);
 
     // Joueur
@@ -342,10 +352,13 @@ export class Moteur {
     this.armes[0].vue.groupe.visible = true;
     this.sceneArme.add(this.groupeArme);
     const r = this.decor.reglage;
-    this.sceneArme.add(new HemisphereLight(r.hemiCiel, r.hemiSol, r.intensiteHemi * 1.1));
-    const dl = new DirectionalLight(r.soleil, r.intensiteSoleil * 0.8);
+    this.sceneArme.add(new HemisphereLight(r.hemiCiel, r.hemiSol, this.decor.hemi.intensity * 1.1));
+    const dl = new DirectionalLight(r.soleil, r.intensiteSoleil * 0.75);
     dl.position.set(0.5, 1, 0.3);
     this.sceneArme.add(dl);
+    // l'arme reflète le même ciel que la scène
+    this.sceneArme.environment = this.scene.environment;
+    this.sceneArme.environmentIntensity = this.scene.environmentIntensity;
     if (this.mission.ambiance.moment === 'nuit' || o.armurerie.accessoires.includes('acc-lampe')) {
       this.lampe = new SpotLight(0xfff2d8, this.mission.ambiance.moment === 'nuit' ? 30 : 0, 40, 0.45, 0.5, 1.5);
       this.scene.add(this.lampe, this.lampe.target);
@@ -482,6 +495,7 @@ export class Moteur {
     this.scene.traverse((o) => {
       if (o instanceof Mesh && o.geometry && !o.geometry.userData.partage && o.geometry.attributes.position?.count > 5000) o.geometry.dispose();
     });
+    this.decor.liberer();
     this.renderer.dispose();
     const w = window as unknown as { __aesMoteur?: Moteur };
     if (w.__aesMoteur === this) delete w.__aesMoteur;
@@ -527,7 +541,7 @@ export class Moteur {
   ajouterAgent(a: Agent) {
     this.agents.push(a);
     this.scene.add(a.modele.racine);
-    if (this.o.graphismes === 'eleve') a.modele.racine.traverse((o) => (o.castShadow = true));
+    if (this.o.graphismes !== 'bas') a.modele.racine.traverse((o) => (o.castShadow = true));
     return a;
   }
 
@@ -582,6 +596,7 @@ export class Moteur {
     const p = new Pickup(trajet, 600 * this.difficulte.vieEnnemis, this.difficulte.precisionEnnemis * 0.8, 7);
     this.pickups.push(p);
     this.scene.add(p.groupe);
+    if (this.o.graphismes !== 'bas') p.groupe.traverse((o) => (o.castShadow = true));
     p.surArret = () => {
       const c = Math.abs(Math.cos(p.yaw));
       const lx = c > 0.7 ? 1.0 : 2.6;
@@ -1418,6 +1433,8 @@ export class Moteur {
     }
     this.camera.updateMatrixWorld();
     this.decor.suivre(this.camera.position, 1 / 60);
+    // rides des marigots
+    RIDES.decalage.set(this.temps * 0.012, this.temps * 0.007);
     if (this.lampe) {
       this.lampe.position.copy(this.camera.position);
       this.lampe.target.position.copy(this.camera.position).add(new Vector3(0, 0, -10).applyEuler(this.camera.rotation));

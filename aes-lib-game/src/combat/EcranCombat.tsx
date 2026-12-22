@@ -13,6 +13,7 @@ import { CAMPAGNE, estLiberee, infoVille, pays as paysCampagne, villeOuverte } f
 import type { Evenement } from '../campagne/types';
 import { DIFFICULTES } from '../ennemis/unites';
 import { Moteur, type EtatHUD } from './moteur/moteur';
+import { prechargerTextures } from './moteur/materiaux';
 import type { ResultatCombat } from './moteur/mission';
 import { HUD } from './HUD';
 import { appliquerResultat, type Issue } from './resultat';
@@ -118,9 +119,13 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
   useEffect(() => {
     if (!definition || !canvas.current || !zone.current) return;
     let m: Moteur | null = null;
-    const id = window.setTimeout(() => {
+    let annule = false;
+    const id = window.setTimeout(async () => {
       try {
         const s = derniere.current;
+        // textures réalistes (sol, murs, écorces…) chargées une seule fois
+        await prechargerTextures(s.reglages.graphismes);
+        if (annule || !canvas.current || !zone.current) return;
         m = new Moteur({
           canvas: canvas.current!,
           zone: zone.current!,
@@ -150,6 +155,7 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
       }
     }, 40);
     return () => {
+      annule = true;
       window.clearTimeout(id);
       m?.detruire();
       setMoteur(null);

@@ -58,11 +58,11 @@ export function missionAeroport(): DefinitionMission {
 
   function construire(c: Constructeur) {
     // Piste et tarmac
-    c.t.boite(-240, 0, -72, 240, 0.04, -50, c.couleur(0x4a4744, 0.02));
-    for (let x = -230; x < 230; x += 18) c.t.boite(x, 0.04, -61.3, x + 9, 0.05, -60.7, c.couleur(0xe8e4da, 0.01));
-    c.t.boite(-75, 0, -50, 65, 0.035, -4, c.couleur(0x8a8680, 0.03));
-    c.t.boite(-6, 0, -50, 6, 0.04, -40, c.couleur(0x6a6662, 0.02));
-    c.t.boite(-62, 0, 14, 16, 0.035, 50, c.couleur(0x5a524a, 0.03));
+    c.revetement(-240, -72, 240, -50, 0.04, 0xd8d4ce, 'goudron');
+    for (let x = -230; x < 230; x += 18) c.sur('lisse', () => c.t.boite(x, 0.04, -61.3, x + 9, 0.05, -60.7, c.couleur(0xe8e4da, 0.01)));
+    c.revetement(-75, -50, 65, -4, 0.035, 0xc8c4bc, 'beton');
+    c.revetement(-6, -50, 6, -40, 0.04, 0xe0dcd6, 'goudron');
+    c.revetement(-62, 14, 16, 50, 0.035, 0xe8e2da, 'goudron');
     c.route(-24, 50, -16, 90);
     c.route(30, 50, 42, 90);
     // Avions garés (fictifs) : couverts
@@ -82,7 +82,7 @@ export function missionAeroport(): DefinitionMission {
     c.sols.push({ x0: -55.3, z0: -5.3, x1: -14.7, z1: 12.3, y: h + 0.35 });
     for (let x = -50; x <= -20; x += 7.5) c.bloc(x - 0.35, 0, 3, x + 0.35, h, 3.7, 0xcfc4ae, 'mur');
     for (let x = -48; x <= -24; x += 8) c.bloc(x, 0, -1, x + 4, 1.1, 0.2, 0x7a6a58, 'couvert');
-    c.t.boite(-54.8, 0, -4.8, -15.2, 0.03, 11.8, c.couleur(0xb8ae9c));
+    c.revetement(-54.8, -4.8, -15.2, 11.8, 0.03, 0xb8ae9c, 'beton');
     // Tour de contrôle (fictive)
     c.maison(0, -2, 8, 6, { hauteur: 4, portes: [{ cote: 's', pos: 0.5 }], couleur: 0xd8d0c0 });
     c.bloc(2.5, 4.2, 0.5, 5.5, 16, 3.5, 0xd8d0c0, 'mur');

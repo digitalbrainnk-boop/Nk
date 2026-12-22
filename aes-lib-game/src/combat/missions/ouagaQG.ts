@@ -90,7 +90,7 @@ export function missionQG(): DefinitionMission {
       [x1, z0, x1, z1],
     ]) c.mur(ax, az, bx, bz, Y2, 1.0, ep, MUR, [], 'couvert');
     // sols
-    c.t.boite(x0, 0, z0, x1, 0.04, z1, c.couleur(SOL_INT));
+    c.revetement(x0, z0, x1, z1, 0.04, SOL_INT, 'beton');
     c.dalle(x0, z0, x1, z1, Y1, SOL_INT, [{ x0: -15.85, z0: -11, x1: -13.5, z1: -1 }]);
     c.dalle(x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, Y2, 0x8a7a68, [{ x0: 13.5, z0: -11, x1: 15.85, z1: -1 }]);
     // escaliers

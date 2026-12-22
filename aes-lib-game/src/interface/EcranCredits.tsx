@@ -17,6 +17,9 @@ const BIBLIOTHEQUES = [
   { nom: 'topojson-client / topojson-server / topojson-simplify', licence: 'ISC', role: 'cartes compactes hors connexion' },
   { nom: 'Vite', licence: 'MIT', role: 'fabrication de l’application' },
   { nom: 'Three.js', licence: 'MIT', role: 'rendu 3D des missions' },
+  { nom: 'ez-tree (Daniel Greenheck, © 2024)', licence: 'MIT', role: 'algorithme des arbres, feuillages, terre et herbe' },
+  { nom: 'Textures d’écorce Poly Haven (bark_brown_02, bark_willow_02)', licence: 'CC0', role: 'écorces des arbres' },
+  { nom: 'Photos de terrain du Burkina Faso (fournies par l’auteur du jeu)', licence: 'avec autorisation', role: 'sol de latérite, gravillons et goudron' },
   { nom: 'Capacitor', licence: 'MIT', role: 'application Android (APK)' },
   { nom: 'TypeScript', licence: 'Apache 2.0', role: 'langage' },
 ];

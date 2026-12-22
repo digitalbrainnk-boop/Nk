@@ -67,7 +67,15 @@ export function missionRapide(cfg: ConfigRapide): DefinitionMission {
           for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (alea() < 0.8) c.etal(x0 + 4 + a * 7, z0 + 4 + b * 7);
           c.arbre(x0 + BLOC / 2, z0 + BLOC / 2, 1.2);
         } else if (type === 2) {
-          for (let k = 0; k < 3; k++) c.arbre(x0 + 3 + alea() * (BLOC - 6), z0 + 3 + alea() * (BLOC - 6), 0.8 + alea() * 0.5);
+          // terrain vague : parfois un marigot d'eau claire
+          const mare = alea() < 0.55;
+          if (mare) c.marigot(x0 + 14, z0 + 13, 3.4 + alea(), 2.3 + alea() * 0.6);
+          for (let k = 0; k < 3; k++) {
+            const ax = x0 + 3 + alea() * (BLOC - 6);
+            const az = z0 + 3 + alea() * (BLOC - 6);
+            if (mare && Math.abs(ax - x0 - 14) < 6 && Math.abs(az - z0 - 13) < 5) continue;
+            c.arbre(ax, az, 0.8 + alea() * 0.5);
+          }
           c.epave(x0 + 7, z0 + 12, alea() < 0.5 ? 'x' : 'z');
           c.caisse(x0 + 15, z0 + 6, 1.1);
           c.buisson(x0 + 18, z0 + 18);
@@ -88,6 +96,8 @@ export function missionRapide(cfg: ConfigRapide): DefinitionMission {
         }
       }
     for (const [x, z] of [[MIN + 2, -MIN - 12], [MIN + 12, -MIN - 2]]) c.epave(x, z, 'x', 0x5a6040);
+    // ligne électrique le long de la route ouest
+    c.ligneElectrique(MIN - 1.7, MIN + 6, MIN - 1.7, -MIN - 6);
     c.horizon(TAILLE / 2 + 30);
     return { depart, yaw: 0 }; // regard le long de la rue ouest
   }

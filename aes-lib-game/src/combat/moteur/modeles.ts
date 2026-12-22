@@ -6,16 +6,13 @@ import {
   Group,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
   Quaternion,
-  SphereGeometry,
   Vector3,
   type BufferGeometry,
 } from 'three';
 import { Tampon, coul } from './geometrie';
+import { listeMateriaux } from './materiaux';
 
-export const MATERIAU = new MeshLambertMaterial({ vertexColors: true });
 
 export type Coiffe = 'casque' | 'beret' | 'cagoule' | 'foulard' | 'aucune' | 'pagne' | 'chapeau';
 export type ArmeModele = 'fusil' | 'pistolet' | 'aucune' | 'lourde' | 'sniper';
@@ -178,16 +175,16 @@ export class ModeleHumain {
 
   constructor(style: StyleHumain) {
     const g = geometriesHumain(style);
-    const corps = new Mesh(g.corps, MATERIAU);
+    const corps = new Mesh(g.corps, listeMateriaux());
     this.haut.add(corps);
-    this.jambeG = new Mesh(g.jambe, MATERIAU);
-    this.jambeD = new Mesh(g.jambe, MATERIAU);
+    this.jambeG = new Mesh(g.jambe, listeMateriaux());
+    this.jambeD = new Mesh(g.jambe, listeMateriaux());
     this.jambeG.position.set(-0.11, 0.95, 0);
     this.jambeD.position.set(0.11, 0.95, 0);
     this.bras.position.set(0, 1.42, 0);
-    this.bras.add(new Mesh(g.bras, MATERIAU));
+    this.bras.add(new Mesh(g.bras, listeMateriaux()));
     if (g.arme) {
-      this.arme = new Mesh(g.arme, MATERIAU);
+      this.arme = new Mesh(g.arme, listeMateriaux());
       this.bras.add(this.arme);
     }
     this.haut.add(this.bras);
@@ -316,111 +313,8 @@ export function styleCivil(alea: () => number): StyleHumain {
   };
 }
 
-// ---------------- armes à la première personne ----------------
-
-export interface VueArme {
-  groupe: Group;
-  bouche: Vector3;
-  flamme: Mesh;
-}
-
-export function creerVueArme(categorie: string, manches: [number, number, number], peau: number): VueArme {
-  const t = new Tampon();
-  const metal = coul(0x24272c);
-  const metal2 = coul(0x33373d);
-  const polymere = coul(0x3d3a33);
-  const bois = coul(0x6a4528);
-  let bouche = new Vector3(0, 0.02, -0.75);
-  switch (categorie) {
-    case 'pistolet':
-      t.boite(-0.025, -0.02, -0.32, 0.025, 0.045, -0.08, metal);
-      t.boite(-0.022, -0.14, -0.14, 0.022, -0.02, -0.07, polymere);
-      bouche = new Vector3(0, 0.012, -0.33);
-      break;
-    case 'fusil-pompe':
-      t.boite(-0.03, -0.02, -0.75, 0.03, 0.04, -0.1, metal);
-      t.boite(-0.035, -0.07, -0.6, 0.035, -0.02, -0.38, bois);
-      t.boite(-0.035, -0.08, -0.12, 0.035, 0.03, 0.15, bois);
-      bouche = new Vector3(0, 0.01, -0.76);
-      break;
-    case 'sniper':
-      t.boite(-0.025, -0.02, -0.95, 0.025, 0.03, -0.15, metal);
-      t.boite(-0.035, -0.06, -0.5, 0.035, 0.0, 0.12, coul(0x4a4f3a));
-      t.boite(-0.03, 0.04, -0.42, 0.03, 0.1, -0.12, metal2);
-      bouche = new Vector3(0, 0.005, -0.96);
-      break;
-    case 'mitrailleuse':
-      t.boite(-0.04, -0.03, -0.85, 0.04, 0.05, -0.1, metal);
-      t.boite(-0.06, -0.12, -0.35, 0.06, -0.03, -0.18, coul(0x3a4a2a));
-      t.boite(-0.035, -0.06, -0.1, 0.035, 0.03, 0.16, polymere);
-      bouche = new Vector3(0, 0.01, -0.86);
-      break;
-    case 'lance-roquettes':
-      t.geometrie(new CylinderGeometry(0.06, 0.06, 1.0, 8), new Matrix4().compose(new Vector3(0, 0.02, -0.3), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2), new Vector3(1, 1, 1)), coul(0x4a5a3a));
-      t.geometrie(new CylinderGeometry(0.075, 0.03, 0.16, 8), new Matrix4().compose(new Vector3(0, 0.02, -0.86), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2), new Vector3(1, 1, 1)), coul(0x6a6a5a));
-      t.boite(-0.02, -0.14, -0.3, 0.02, -0.04, -0.22, polymere);
-      bouche = new Vector3(0, 0.02, -0.95);
-      break;
-    default:
-      // fusil d'assaut
-      t.boite(-0.028, -0.02, -0.68, 0.028, 0.04, -0.12, metal);
-      t.boite(-0.014, 0.0, -0.8, 0.014, 0.025, -0.68, metal2);
-      t.boite(-0.024, -0.13, -0.42, 0.024, -0.02, -0.35, metal);
-      t.boite(-0.03, -0.07, -0.6, 0.03, -0.01, -0.44, polymere);
-      t.boite(-0.03, -0.08, -0.12, 0.03, 0.03, 0.14, polymere);
-      t.boite(-0.01, 0.04, -0.3, 0.01, 0.07, -0.2, metal2);
-      bouche = new Vector3(0, 0.012, -0.81);
-  }
-  // mains et manches
-  t.boite(0.02, -0.12, -0.15, 0.09, -0.04, -0.06, coul(peau));
-  t.boite(0.04, -0.17, -0.06, 0.12, -0.07, 0.25, coul(manches[0]));
-  if (categorie !== 'pistolet') {
-    t.boite(-0.05, -0.08, -0.55, 0.03, -0.01, -0.46, coul(peau));
-    t.boite(-0.14, -0.13, -0.48, -0.04, -0.04, -0.2, coul(manches[1]));
-  } else {
-    t.boite(-0.06, -0.12, -0.13, 0.0, -0.04, -0.06, coul(peau));
-  }
-  const groupe = new Group();
-  groupe.add(t.creerMaillage(MATERIAU));
-  const flamme = new Mesh(new SphereGeometry(categorie === 'lance-roquettes' ? 0.12 : 0.05, 6, 4), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false }));
-  flamme.position.copy(bouche);
-  flamme.scale.set(1, 1, 2.2);
-  flamme.visible = false;
-  groupe.add(flamme);
-  return { groupe, bouche, flamme };
-}
-
-// ---------------- véhicules et objets ----------------
-
-export function creerPickup(): { groupe: Group; tourelle: Group } {
-  const t = new Tampon();
-  const caisse = coul(0xc8c0ae);
-  const sombre = coul(0x3a3630);
-  t.boite(-1.0, 0.45, -2.6, 1.0, 1.05, 2.6, caisse);
-  t.boite(-0.95, 1.05, -2.4, 0.95, 1.75, -0.6, caisse);
-  t.boite(-0.9, 1.15, -2.42, 0.9, 1.65, -2.38, coul(0x1d2a30));
-  t.boite(-0.97, 1.15, -2.2, 0.97, 1.6, -0.8, coul(0x1d2a30));
-  t.boite(-1.0, 1.05, -0.4, -0.9, 1.5, 2.6, caisse);
-  t.boite(0.9, 1.05, -0.4, 1.0, 1.5, 2.6, caisse);
-  t.boite(-1.0, 1.05, 2.5, 1.0, 1.5, 2.6, caisse);
-  t.boite(-1.02, 0.4, -2.65, 1.02, 0.6, -2.5, sombre);
-  for (const sx of [-1, 1])
-    for (const sz of [-1.7, 1.7]) {
-      const m = new Matrix4().compose(new Vector3(sx * 0.95, 0.42, sz), new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2), new Vector3(1, 1, 1));
-      t.geometrie(new CylinderGeometry(0.42, 0.42, 0.3, 10), m, coul(0x1a1a1a));
-    }
-  const groupe = new Group();
-  groupe.add(t.creerMaillage(MATERIAU));
-  const tourelle = new Group();
-  const m = new Tampon();
-  m.boite(-0.06, 0, -0.06, 0.06, 0.9, 0.06, sombre);
-  m.boite(-0.08, 0.85, -1.2, 0.08, 1.0, 0.2, coul(0x22252a));
-  m.boite(-0.3, 0.75, -0.25, 0.3, 1.1, -0.2, coul(0x4a4a40));
-  tourelle.add(m.creerMaillage(MATERIAU));
-  tourelle.position.set(0, 1.05, 0.9);
-  groupe.add(tourelle);
-  return { groupe, tourelle };
-}
+// Pick-up et armes à la première personne : voir modelesDetail.ts
+export { creerPickup, creerVueArme, type VueArme } from './modelesDetail';
 
 export function creerAvionCargo(): Group {
   const t = new Tampon();
@@ -437,7 +331,7 @@ export function creerAvionCargo(): Group {
   for (const z of [-11, -6, 6, 11]) t.geometrie(new CylinderGeometry(0.8, 0.8, 3.5, 8), new Matrix4().compose(new Vector3(1.5, 3.9, z), q, new Vector3(1, 1, 1)), gris);
   t.boite(10, 3.4, -2.25, 12, 4.2, 2.25, coul(0x1d2a30));
   const g = new Group();
-  g.add(t.creerMaillage(MATERIAU));
+  g.add(t.creerMaillage());
   return g;
 }
 
@@ -473,7 +367,7 @@ export function creerDrapeau(pays: 'bf' | 'mali' | 'niger' | 'soudan'): Group {
     }
   }
   const g = new Group();
-  g.add(t.creerMaillage(MATERIAU));
+  g.add(t.creerMaillage());
   return g;
 }
 
@@ -489,10 +383,10 @@ export function creerCible(): { groupe: Group; panneau: Group } {
     p.boite(-r, 0.45 - r, -0.03 - i * 0.004, r, 0.45 + r, 0.03 + i * 0.004, coul(c));
   });
   const panneau = new Group();
-  panneau.add(p.creerMaillage(MATERIAU));
+  panneau.add(p.creerMaillage());
   panneau.position.y = 0.9;
   const groupe = new Group();
-  groupe.add(pied.creerMaillage(MATERIAU), panneau);
+  groupe.add(pied.creerMaillage(), panneau);
   return { groupe, panneau };
 }
 
@@ -501,7 +395,7 @@ export function creerObjet(couleur: number, taille = 0.5): Mesh {
   const t = new Tampon();
   t.boite(-taille / 2, 0, -taille / 2.6, taille / 2, taille * 0.6, taille / 2.6, coul(couleur));
   t.boite(-taille / 2 - 0.01, taille * 0.25, -taille / 2.6 - 0.01, taille / 2 + 0.01, taille * 0.32, taille / 2.6 + 0.01, new Color(couleur).multiplyScalar(0.6));
-  return t.creerMaillage(MATERIAU);
+  return t.creerMaillage();
 }
 
 export function creerDrone(): Group {
@@ -512,6 +406,6 @@ export function creerDrone(): Group {
     t.boite(x - 0.12, 0.03, z - 0.12, x + 0.12, 0.04, z + 0.12, coul(0x8a8f95));
   }
   const g = new Group();
-  g.add(t.creerMaillage(MATERIAU));
+  g.add(t.creerMaillage());
   return g;
 }
