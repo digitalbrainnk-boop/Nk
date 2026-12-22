@@ -77,7 +77,6 @@ jobs:
           ls "$SDK/platforms" || true
           # Accepter les licences ; Gradle télécharge ensuite tout seul la plateforme qui manque.
           (yes 2>/dev/null || true) | "$OUTIL" --licenses > /dev/null || true
-          "$OUTIL" --install "platforms;android-37" || echo "::warning::Plateforme android-37 non installée ici : Gradle essaiera de la télécharger."
 
       - name: Recréer la clé depuis les secrets
         if: steps.cle.outputs.signee == 'true'
