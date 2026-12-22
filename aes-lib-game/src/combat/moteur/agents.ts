@@ -4,7 +4,7 @@
 // est calculé à chaque image.
 import { Vector3 } from 'three';
 import type { Effets } from './effets';
-import { ModeleHumain, type PoseHumain, type StyleHumain } from './modeles';
+import { creerHumain, type Humain, type PoseHumain, type StyleHumain } from './modeles';
 import type { Monde, Point3, PointCouvert } from './monde';
 import type { Camp, Cible, Ordre, SourceDegats } from './types';
 import type { ReglageDifficulte } from '../../ennemis/unites';
@@ -84,7 +84,7 @@ export class Agent implements Cible {
   readonly camp: Camp;
   readonly type: TypeAgent;
   readonly nom: string;
-  readonly modele: ModeleHumain;
+  readonly modele: Humain;
   readonly pos = new Vector3();
   yaw = 0;
   vitesse = 0;
@@ -144,7 +144,7 @@ export class Agent implements Cible {
     this.camp = o.camp;
     this.type = o.type;
     this.nom = o.nom;
-    this.modele = new ModeleHumain(o.style);
+    this.modele = creerHumain(o.style);
     this.pos.set(o.pos.x, o.pos.y, o.pos.z);
     this.yaw = this.regardYaw = o.yaw ?? 0;
     this.vie = this.vieMax = o.vie;

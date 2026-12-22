@@ -2,12 +2,17 @@
 // la première personne. Formes arrondies (profils extrudés, arêtes adoucies)
 // et vraies matières : peinture métallisée, vitres, pneus, acier bruni, bois.
 import {
+  CanvasTexture,
+  Color as Couleur,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
+  RepeatWrapping,
+  SRGBColorSpace,
   Quaternion,
   Shape,
   SphereGeometry,
@@ -246,7 +251,90 @@ function fusilAssaut(t: Tampon) {
   return new Vector3(0, 0.0, -0.85);
 }
 
-function mains(t: Tampon, manches: [number, number, number], peau: number, pistolet: boolean) {
+/** Tissu camouflé (couleurs de la tenue) peint une fois sur une petite image : taches, trame et plis. */
+const cacheCamo = new Map<string, CanvasTexture>();
+function tissuCamo(c: [number, number, number]): CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const cle = c.join(',');
+  const deja = cacheCamo.get(cle);
+  if (deja) return deja;
+  const n = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  // dessin en mémoire (lecture des pixels sans attendre la carte graphique)
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  let graine = 7;
+  const alea = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+  const hex = (h: number) => '#' + h.toString(16).padStart(6, '0');
+  g.fillStyle = hex(c[0]);
+  g.fillRect(0, 0, n, n);
+  // taches : grandes (couleur 2), petites (couleur 3), répétées sur les bords pour un motif sans couture
+  const tache = (x: number, y: number, r: number, coul: string) => {
+    g.fillStyle = coul;
+    for (const dx of [-n, 0, n])
+      for (const dy of [-n, 0, n]) {
+        g.beginPath();
+        const k = 7;
+        for (let i = 0; i <= k; i++) {
+          const a = (i / k) * Math.PI * 2;
+          const rr = r * (0.65 + 0.35 * Math.sin(a * 3 + x));
+          const px = x + dx + Math.cos(a) * rr * 1.5;
+          const py = y + dy + Math.sin(a) * rr;
+          if (i === 0) g.moveTo(px, py);
+          else g.quadraticCurveTo(x + dx + Math.cos(a - 0.4) * rr * 1.9, y + dy + Math.sin(a - 0.4) * rr * 1.3, px, py);
+        }
+        g.fill();
+      }
+  };
+  for (let i = 0; i < 14; i++) tache(alea() * n, alea() * n, 14 + alea() * 18, hex(c[1]));
+  for (let i = 0; i < 18; i++) tache(alea() * n, alea() * n, 6 + alea() * 9, hex(c[2]));
+  // trame du tissu
+  const img = g.getImageData(0, 0, n, n);
+  const d = img.data;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const k = (y * n + x) * 4;
+      const f = 1 + ((x + y) % 2 ? 0.05 : -0.05) + (alea() - 0.5) * 0.08 + 0.06 * Math.sin((y / n) * Math.PI * 6);
+      d[k] *= f;
+      d[k + 1] *= f;
+      d[k + 2] *= f;
+    }
+  g.putImageData(img, 0, 0);
+  const t = new CanvasTexture(cv);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.colorSpace = SRGBColorSpace;
+  t.repeat.set(1, 1.4);
+  cacheCamo.set(cle, t);
+  return t;
+}
+
+/** Manche (avant-bras) : tissu plissé qui s'évase vers le coude, poignet resserré. */
+function manche(g: Group, centre: Vector3, axe: Vector3, longueur: number, rayon: number, mat: MeshLambertMaterial) {
+  const geo = new CylinderGeometry(rayon * 1.15, rayon, longueur, 14, 6, true);
+  const p = geo.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const a = Math.atan2(z, x);
+    // plis du tissu
+    const f = 1 + 0.06 * Math.sin(a * 3 + y * 40) * (0.5 + y / longueur);
+    p.setXYZ(i, x * f, y, z * f);
+  }
+  geo.computeVertexNormals();
+  const m = new Mesh(geo, mat);
+  m.position.copy(centre);
+  m.quaternion.setFromUnitVectors(Y, axe.clone().normalize());
+  g.add(m);
+  // revers du poignet
+  const r = new Mesh(new TorusGeometry(rayon * 0.98, rayon * 0.16, 6, 14), mat);
+  r.position.copy(centre).addScaledVector(axe.clone().normalize(), -longueur / 2);
+  r.quaternion.setFromUnitVectors(Z, axe.clone().normalize());
+  g.add(r);
+}
+
+function mains(t: Tampon, manches: [number, number, number], peau: number, pistolet: boolean, g: Group) {
   const p = coul(peau);
   avec(t, 'peau', () => {
     // main droite sur la poignée
@@ -259,11 +347,16 @@ function mains(t: Tampon, manches: [number, number, number], peau: number, pisto
       arrondi(t, -0.05, -0.12, -0.11, -0.006, -0.04, -0.03, p, 0.02);
     }
   });
-  avec(t, 'tissu', () => {
-    tube(t, new Vector3(0.07, -0.13, 0.1), new Vector3(0.25, -0.2, 1), 0.045, 0.34, coul(manches[0]), 10, 0.05);
-    if (!pistolet) tube(t, new Vector3(-0.11, -0.13, -0.3), new Vector3(-0.55, -0.25, 1), 0.04, 0.4, coul(manches[1]), 10, 0.048);
-    else tube(t, new Vector3(-0.09, -0.13, 0.1), new Vector3(-0.3, -0.2, 1), 0.045, 0.34, coul(manches[1]), 10, 0.05);
-  });
+  const bras: [Vector3, Vector3, number, number, number][] = [[new Vector3(0.07, -0.13, 0.1), new Vector3(0.25, -0.2, 1), 0.045, 0.34, 0]];
+  bras.push(pistolet ? [new Vector3(-0.09, -0.13, 0.1), new Vector3(-0.3, -0.2, 1), 0.045, 0.34, 1] : [new Vector3(-0.11, -0.13, -0.3), new Vector3(-0.55, -0.25, 1), 0.04, 0.4, 1]);
+  const camo = tissuCamo(manches);
+  if (camo) {
+    const mat = new MeshLambertMaterial({ map: camo, color: new Couleur(0xffffff) });
+    for (const [c, a, r, l] of bras) manche(g, c, a, l, r, mat);
+  } else
+    avec(t, 'tissu', () => {
+      for (const [c, a, r, l, k] of bras) tube(t, c, a, r, l, coul(manches[k]), 10, r * 1.1);
+    });
 }
 
 export function creerVueArme(categorie: string, manches: [number, number, number], peau: number): VueArme {
@@ -341,8 +434,8 @@ export function creerVueArme(categorie: string, manches: [number, number, number
     default:
       bouche = fusilAssaut(t);
   }
-  mains(t, manches, peau, categorie === 'pistolet');
   const groupe = new Group();
+  mains(t, manches, peau, categorie === 'pistolet', groupe);
   groupe.add(t.creerMaillage());
   const flamme = new Mesh(new SphereGeometry(categorie === 'lance-roquettes' ? 0.12 : 0.05, 8, 6), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false }));
   flamme.position.copy(bouche);

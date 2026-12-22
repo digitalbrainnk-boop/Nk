@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_h3",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 127,
+  "gender": 1,
+  "ageYears": 38,
+  "weight": 0.6,
+  "skin": "middleage_african_male",
+  "hair": "buzz",
+  "hairColor": "#141210",
+  "facialHair": "mustache_stubble",
+  "beardColor": "#141210",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "shoes01",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#2f7a8a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#5a4a3a"
+   }
+  },
+  "outfit": "none"
+ }
+}

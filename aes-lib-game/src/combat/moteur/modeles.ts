@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { Tampon, coul } from './geometrie';
 import { listeMateriaux } from './materiaux';
+import { CIVILS, PersonnageRealiste, personnagesPrets, varianteDe, type VariantePersonnage } from './personnages';
 
 
 export type Coiffe = 'casque' | 'beret' | 'cagoule' | 'foulard' | 'aucune' | 'pagne' | 'chapeau';
@@ -29,6 +30,25 @@ export interface StyleHumain {
   arme: ArmeModele;
   brassard?: number;
   echelle?: number;
+  /** Tireur à une arme montée : pose de visée, sans arme en main. */
+  mitrailleur?: boolean;
+  /** Personnage réaliste à utiliser quand les fichiers sont chargés. */
+  variante?: VariantePersonnage;
+}
+
+/** Ce que le jeu attend d'un personnage, réaliste ou silhouette simple. */
+export interface Humain {
+  readonly racine: Group;
+  bouche(cible: Vector3): Vector3;
+  tirer(): void;
+  animer(dt: number, vitesse: number, accroupi: boolean, pose: PoseHumain, visePitch?: number): void;
+}
+
+/** Personnage réaliste si possible, sinon silhouette simple. */
+export function creerHumain(style: StyleHumain): Humain {
+  const v = varianteDe(style);
+  if (v && personnagesPrets()) return new PersonnageRealiste(v, style);
+  return new ModeleHumain(style);
 }
 
 /** Écusson de drapeau (bandes colorées), posé sur le côté gauche de l'épaule. */
@@ -162,7 +182,7 @@ function geometriesHumain(s: StyleHumain) {
 
 export type PoseHumain = 'normal' | 'mains-levees' | 'agenouille' | 'mort' | 'a-terre' | 'etourdi' | 'accroupi-peur';
 
-export class ModeleHumain {
+export class ModeleHumain implements Humain {
   readonly racine = new Group();
   private haut = new Group();
   private jambeG: Mesh;
@@ -277,8 +297,8 @@ const TENUES: Record<string, [number, number, number]> = {
 };
 export const couleursTenue = (id: string): [number, number, number] => TENUES[id] ?? TENUES['tenue-sahel'];
 
-export function styleSoldat(pays: PaysDrapeau, tenue: string, peau: number, arme: ArmeModele, medecin = false): StyleHumain {
-  return { tenue: couleursTenue(tenue), peau, coiffe: 'casque', gilet: 0x4f5236, drapeau: pays, arme, brassard: medecin ? 0xf2f2f2 : undefined };
+export function styleSoldat(pays: PaysDrapeau, tenue: string, peau: number, arme: ArmeModele, medecin = false, variante?: VariantePersonnage): StyleHumain {
+  return { tenue: couleursTenue(tenue), peau, coiffe: 'casque', gilet: 0x4f5236, drapeau: pays, arme, brassard: medecin ? 0xf2f2f2 : undefined, variante: variante ?? 'soldat_h1' };
 }
 
 export function styleEnnemi(type: 'fantassin' | 'chef' | 'poseur', alea: () => number): StyleHumain {
@@ -287,8 +307,9 @@ export function styleEnnemi(type: 'fantassin' | 'chef' | 'poseur', alea: () => n
     [0x3b3a30, 0x2e2d26, 0x46443a],
     [0x463c33, 0x332b25, 0x2b2622],
   ];
-  if (type === 'chef') return { tenue: [0x3a3a3f, 0x2c2c30, 0x47474c], peau: PEAUX[Math.floor(alea() * PEAUX.length)], coiffe: 'foulard', coiffeCouleur: 0x5a4e3e, gilet: 0x2b2620, arme: 'fusil', echelle: 1.07 };
+  if (type === 'chef') return { tenue: [0x3a3a3f, 0x2c2c30, 0x47474c], peau: PEAUX[Math.floor(alea() * PEAUX.length)], coiffe: 'foulard', coiffeCouleur: 0x5a4e3e, gilet: 0x2b2620, arme: 'fusil', variante: 'ennemi_chef' };
   return {
+    variante: type === 'poseur' || alea() < 0.5 ? 'ennemi_2' : 'ennemi_1',
     tenue: tenues[Math.floor(alea() * tenues.length)],
     peau: PEAUX[Math.floor(alea() * PEAUX.length)],
     coiffe: alea() < 0.6 ? 'cagoule' : 'foulard',
@@ -302,8 +323,10 @@ export function styleCivil(alea: () => number): StyleHumain {
   const vives = [0xe2a63b, 0x2f7a8a, 0xd9483b, 0x4caf6a, 0x8a3a8a, 0xe8892f, 0xf0e6d2, 0x3a5aa8];
   const c = vives[Math.floor(alea() * vives.length)];
   const c2 = vives[Math.floor(alea() * vives.length)];
-  const femme = alea() < 0.5;
+  const variante = CIVILS[Math.floor(alea() * CIVILS.length)];
+  const femme = variante.startsWith('civil_f');
   return {
+    variante,
     tenue: [c, c2, c],
     pantalon: femme ? c : [0x3a3a3a, 0x5a4a3a, 0x2a3a5a][Math.floor(alea() * 3)],
     peau: PEAUX[Math.floor(alea() * PEAUX.length)],

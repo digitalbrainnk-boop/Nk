@@ -1,0 +1,26 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_h2",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 113,
+  "gender": 1,
+  "ageYears": 22,
+  "muscle": 0.5,
+  "weight": 0.42,
+  "skin": "young_african_male",
+  "hair": "waves",
+  "hairColor": "#141210",
+  "outfit": "set_street_tee_jeans",
+  "shoes": "sneakers"
+ }
+}

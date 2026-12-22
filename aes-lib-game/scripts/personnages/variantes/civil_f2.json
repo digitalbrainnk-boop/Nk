@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_f2",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 151,
+  "gender": 0,
+  "ageYears": 24,
+  "weight": 0.45,
+  "skin": "young_african_female",
+  "hair": "braid01",
+  "top": "peplum_top",
+  "bottom": "wrapper_long",
+  "shoes": "flipflops",
+  "accessories": [
+   "gele"
+  ],
+  "garmentStyles": {
+   "peplum_top": {
+    "pattern": "ankara",
+    "color": "#e2a63b",
+    "color2": "#3a5aa8"
+   },
+   "wrapper_long": {
+    "pattern": "ankara",
+    "color": "#d9483b",
+    "color2": "#f0e6d2"
+   },
+   "gele": {
+    "pattern": "solid",
+    "color": "#e8892f"
+   }
+  },
+  "outfit": "none"
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "soldat_h1",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 11,
+  "gender": 1,
+  "ageYears": 27,
+  "muscle": 0.68,
+  "weight": 0.5,
+  "height": 0.45,
+  "skin": "young_african_male",
+  "hair": "buzz",
+  "hairColor": "#141210",
+  "facialHair": "stubble",
+  "beardColor": "#141210",
+  "top": "fatigue_shirt",
+  "bottom": "fatigue_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "tactical_vest",
+   "helmet",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "fatigue_shirt": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "fatigue_pants": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "tactical_vest": {
+    "pattern": "solid",
+    "color": "#4f5236"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#5e5f42"
+   }
+  },
+  "outfit": "none"
+ }
+}

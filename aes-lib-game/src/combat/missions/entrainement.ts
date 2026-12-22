@@ -3,7 +3,7 @@
 // le geste réussi. Aucun ennemi réel : cibles et mannequin.
 import { Vector3 } from 'three';
 import { PALETTES, type Constructeur } from '../moteur/constructeur';
-import { creerCible, ModeleHumain, styleCivil } from '../moteur/modeles';
+import { creerCible, creerHumain, styleCivil } from '../moteur/modeles';
 import type { DefinitionMission } from '../moteur/mission';
 import type { CibleEntrainement, Moteur } from '../moteur/moteur';
 
@@ -181,7 +181,7 @@ export function missionEntrainement(): DefinitionMission {
     },
     demarrer(m: Moteur) {
       // mannequin attaché (otage factice)
-      const modele = new ModeleHumain(styleCivil(() => 0.3));
+      const modele = creerHumain(styleCivil(() => 0.3));
       modele.racine.position.set(-7, 0, -2);
       modele.racine.rotation.y = Math.PI / 2;
       m.ajouterObjet(modele.racine);

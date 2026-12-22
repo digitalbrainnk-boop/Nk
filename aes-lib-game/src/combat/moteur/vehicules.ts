@@ -1,7 +1,7 @@
 // Pick-up armé du Front des Ombres (fiction) : roule jusqu'à sa position,
 // puis son tireur arrose les cibles à la mitrailleuse montée.
 import { MeshLambertMaterial, Mesh, Vector3, type Group } from 'three';
-import { creerPickup, ModeleHumain, styleEnnemi } from './modeles';
+import { creerHumain, creerPickup, styleEnnemi, type Humain } from './modeles';
 import type { ContexteIA } from './agents';
 import type { Point3 } from './monde';
 import type { Cible, SourceDegats } from './types';
@@ -17,7 +17,7 @@ export class Pickup implements Cible {
   readonly pos = new Vector3();
   readonly groupe: Group;
   private tourelle: Group;
-  readonly tireur: ModeleHumain;
+  readonly tireur: Humain;
   tireurVivant = true;
   vivant = true;
   accroupi = false;
@@ -48,7 +48,10 @@ export class Pickup implements Cible {
     this.tourelle = tourelle;
     this.vie = this.vieMax = vie;
     this.pos.set(trajet[0].x, 0, trajet[0].z);
-    this.tireur = new ModeleHumain(styleEnnemi('fantassin', Math.random));
+    // le tireur tient les poignées de la mitrailleuse montée (pas d'arme en main)
+    this.tireur = creerHumain({ ...styleEnnemi('fantassin', Math.random), arme: 'fusil', mitrailleur: true, variante: 'ennemi_1' });
+    this.tireur.tirer();
+    this.tireur.animer(0.1, 0, false, 'normal', 0);
     this.tireur.racine.position.set(0, -0.15, 0.55);
     this.tourelle.add(this.tireur.racine);
     if (trajet.length > 1) this.yaw = Math.atan2(-(trajet[1].x - trajet[0].x), -(trajet[1].z - trajet[0].z));
@@ -171,6 +174,7 @@ export class Pickup implements Cible {
       }
     }
     if (!this.tireurVivant) return;
+    this.tireur.animer(dt, 0, false, 'normal', 0);
     if (ctx.temps > this.prochaineDecision) {
       this.prochaineDecision = ctx.temps + 0.5;
       const yeux = this.yeux(tmp);
@@ -207,6 +211,7 @@ export class Pickup implements Cible {
     const fin = centre.clone();
     if (!touche) fin.add(new Vector3((ctx.alea() - 0.5) * 3, (ctx.alea() - 0.3) * 1.5, (ctx.alea() - 0.5) * 3));
     if (!ctx.monde.visible(origine, centre)) return;
+    this.tireur.tirer();
     ctx.effets.traceur(origine, fin, 0xffb070);
     ctx.son('tir-ennemi', this.pos);
     this.repere = ctx.temps + 3;

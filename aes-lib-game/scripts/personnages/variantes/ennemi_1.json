@@ -1,0 +1,57 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ennemi_1",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 51,
+  "gender": 1,
+  "ageYears": 30,
+  "muscle": 0.6,
+  "weight": 0.45,
+  "skin": "young_african_male",
+  "hair": "buzz",
+  "hairColor": "#141210",
+  "facialHair": "stubble",
+  "beardColor": "#151311",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "tactical_vest",
+   "face_mask",
+   "neck_scarf"
+  ],
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#2e2c29"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#3b3a30"
+   },
+   "tactical_vest": {
+    "pattern": "solid",
+    "color": "#2b2620"
+   },
+   "face_mask": {
+    "pattern": "solid",
+    "color": "#1e1c1a"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#4a4236"
+   }
+  },
+  "outfit": "none"
+ }
+}

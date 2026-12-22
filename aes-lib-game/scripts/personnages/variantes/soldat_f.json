@@ -1,0 +1,53 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "soldat_f",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 37,
+  "gender": 0,
+  "ageYears": 26,
+  "muscle": 0.6,
+  "weight": 0.45,
+  "height": 0.55,
+  "skin": "young_african_female",
+  "hair": "cornrows",
+  "hairColor": "#141210",
+  "top": "fatigue_shirt",
+  "bottom": "fatigue_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "tactical_vest",
+   "helmet"
+  ],
+  "garmentStyles": {
+   "fatigue_shirt": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "fatigue_pants": {
+    "pattern": "camo",
+    "color": "#808080",
+    "color2": "#ffffff"
+   },
+   "tactical_vest": {
+    "pattern": "solid",
+    "color": "#4f5236"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#5e5f42"
+   }
+  },
+  "outfit": "none"
+ }
+}

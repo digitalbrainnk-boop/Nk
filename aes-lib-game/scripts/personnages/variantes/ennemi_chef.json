@@ -1,0 +1,54 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ennemi_chef",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 77,
+  "gender": 1,
+  "ageYears": 42,
+  "muscle": 0.7,
+  "weight": 0.62,
+  "height": 0.5,
+  "skin": "middleage_african_male",
+  "hair": "crop_taper",
+  "hairColor": "#141210",
+  "facialHair": "mustache_stubble",
+  "beardColor": "#1a1714",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "tactical_vest",
+   "beret",
+   "sunglasses"
+  ],
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#3a3a3f"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#2c2c30"
+   },
+   "tactical_vest": {
+    "pattern": "solid",
+    "color": "#2b2620"
+   },
+   "beret": {
+    "pattern": "solid",
+    "color": "#1e1e22"
+   }
+  },
+  "outfit": "none"
+ }
+}

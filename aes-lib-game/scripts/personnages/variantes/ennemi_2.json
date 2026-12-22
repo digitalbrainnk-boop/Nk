@@ -1,0 +1,48 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ennemi_2",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 63,
+  "gender": 1,
+  "ageYears": 24,
+  "muscle": 0.5,
+  "weight": 0.4,
+  "height": 0.45,
+  "skin": "young_african_male",
+  "hair": "short02",
+  "hairColor": "#141210",
+  "top": "techwear_jacket",
+  "bottom": "cargo_pants",
+  "shoes": "sneakers",
+  "accessories": [
+   "goggles",
+   "neck_scarf",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "techwear_jacket": {
+    "pattern": "solid",
+    "color": "#3a3631"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#463c33"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#23211e"
+   }
+  },
+  "outfit": "none"
+ }
+}

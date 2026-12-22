@@ -14,6 +14,7 @@ import type { Evenement } from '../campagne/types';
 import { DIFFICULTES } from '../ennemis/unites';
 import { Moteur, type EtatHUD } from './moteur/moteur';
 import { prechargerTextures } from './moteur/materiaux';
+import { prechargerPersonnages } from './moteur/personnages';
 import type { ResultatCombat } from './moteur/mission';
 import { HUD } from './HUD';
 import { appliquerResultat, type Issue } from './resultat';
@@ -124,7 +125,7 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
       try {
         const s = derniere.current;
         // textures réalistes (sol, murs, écorces…) chargées une seule fois
-        await prechargerTextures(s.reglages.graphismes);
+        await Promise.all([prechargerTextures(s.reglages.graphismes), prechargerPersonnages(s.reglages.graphismes)]);
         if (annule || !canvas.current || !zone.current) return;
         m = new Moteur({
           canvas: canvas.current!,

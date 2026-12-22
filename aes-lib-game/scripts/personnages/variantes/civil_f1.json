@@ -1,0 +1,25 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_f1",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 139,
+  "gender": 0,
+  "ageYears": 34,
+  "weight": 0.55,
+  "skin": "middleage_african_female",
+  "hair": "box_braids",
+  "hairColor": "#141210",
+  "outfit": "set_ankara_gown",
+  "shoes": "sandals"
+ }
+}

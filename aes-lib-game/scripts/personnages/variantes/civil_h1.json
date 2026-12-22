@@ -1,0 +1,27 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_h1",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 101,
+  "gender": 1,
+  "ageYears": 58,
+  "weight": 0.55,
+  "skin": "old_african_male",
+  "hair": "short01",
+  "hairColor": "#3a3632",
+  "facialHair": "mustache_stubble",
+  "beardColor": "#8a8680",
+  "outfit": "set_thobe",
+  "shoes": "sandals"
+ }
+}

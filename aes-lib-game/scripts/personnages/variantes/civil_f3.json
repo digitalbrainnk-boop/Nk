@@ -1,0 +1,46 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "civil_f3",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 163,
+  "gender": 0,
+  "ageYears": 62,
+  "weight": 0.6,
+  "skin": "old_african_female",
+  "hair": "short01",
+  "hairColor": "#4a4642",
+  "top": "tunic",
+  "bottom": "wrapper_long",
+  "shoes": "sandals",
+  "accessories": [
+   "gele"
+  ],
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "asooke",
+    "color": "#2a3a6a",
+    "color2": "#c8d0e0"
+   },
+   "wrapper_long": {
+    "pattern": "kente",
+    "color": "#4caf6a",
+    "color2": "#e2a63b"
+   },
+   "gele": {
+    "pattern": "solid",
+    "color": "#3a5aa8"
+   }
+  },
+  "outfit": "none"
+ }
+}

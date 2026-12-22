@@ -32,6 +32,7 @@ import type { DefinitionMission, ResultatCombat } from './mission';
 import type { Cible, Ordre, SourceDegats } from './types';
 import { Pickup } from './vehicules';
 import { configurerMateriaux, RIDES } from './materiaux';
+import { reglerObservateur } from './personnages';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
 import type { Difficulte } from '../../campagne/types';
 import type { Soldat } from '../../escouade/soldats';
@@ -408,7 +409,7 @@ export class Moteur {
         const a = new Agent({
           type: 'allie',
           camp: 'allie',
-          style: styleSoldat(s.pays, o.armurerie.tenue, PEAUX[(i * 3 + 1) % PEAUX.length], s.armeFavorite.startsWith('sn') ? 'sniper' : s.armeFavorite.startsWith('mt') ? 'lourde' : 'fusil', s.id === 'zara'),
+          style: styleSoldat(s.pays, o.armurerie.tenue, PEAUX[(i * 3 + 1) % PEAUX.length], s.armeFavorite.startsWith('sn') ? 'sniper' : s.armeFavorite.startsWith('mt') ? 'lourde' : 'fusil', s.id === 'zara', s.id === 'zara' ? 'soldat_f' : i % 2 ? 'soldat_h2' : 'soldat_h1'),
           nom: `${s.grade} ${s.nom}`,
           vie: 70 + s.stats.vie * 6,
           // derrière le joueur, un de chaque côté
@@ -776,6 +777,7 @@ export class Moteur {
     }
     const dtMonde = dt * this.ctx.ralenti;
     if (!this.fin) this.majJoueur(dt, e);
+    reglerObservateur(this.camera.position);
     for (const a of this.agents) a.mettreAJour(dt, this.ctx);
     for (const p of this.pickups) p.mettreAJour(dt, this.ctx);
     this.majProjectiles(dtMonde);
