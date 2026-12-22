@@ -63,7 +63,7 @@ jobs:
       - name: Copier l'application dans le projet Android
         run: npx cap sync android
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -71,9 +71,13 @@ jobs:
       - name: Préparer le SDK Android
         run: |
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          OUTIL="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$OUTIL" --licenses > /dev/null || true
-          "$OUTIL" --install "platforms;android-37" > /dev/null
+          echo "SDK : $SDK"
+          OUTIL=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          echo "sdkmanager : $OUTIL"
+          ls "$SDK/platforms" || true
+          # Accepter les licences ; Gradle télécharge ensuite tout seul la plateforme qui manque.
+          (yes 2>/dev/null || true) | "$OUTIL" --licenses > /dev/null || true
+          "$OUTIL" --install "platforms;android-37" || echo "::warning::Plateforme android-37 non installée ici : Gradle essaiera de la télécharger."
 
       - name: Recréer la clé depuis les secrets
         if: steps.cle.outputs.signee == 'true'
@@ -143,9 +147,13 @@ jobs:
       - name: Expliquer l'échec
         if: failure()
         run: |
-          for f in "$RUNNER_TEMP/gradle.log" "$RUNNER_TEMP/tests.log"; do
-            [ -f "$f" ] || continue
-            grep -E "What went wrong|FAILED|error:|Error:|> " "$f" | grep -v "^> Task" | head -25 | while IFS= read -r l; do
-              echo "::error title=$(basename "$f")::$l"
+          if [ -f "$RUNNER_TEMP/gradle.log" ]; then
+            grep -E "What went wrong|error:|FAILURE" -A3 "$RUNNER_TEMP/gradle.log" | head -20 | while IFS= read -r l; do
+              [ -n "$l" ] && echo "::error title=Gradle::$l"
             done
-          done
+          fi
+          if [ -f "$RUNNER_TEMP/tests.log" ]; then
+            grep -E "FAIL|AssertionError" "$RUNNER_TEMP/tests.log" | head -10 | while IFS= read -r l; do
+              echo "::error title=Tests::$l"
+            done
+          fi
