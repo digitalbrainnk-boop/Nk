@@ -1,4 +1,5 @@
-// Armurerie : tout se débloque avec l'XP gagnée en jouant (aucun achat).
+// Armurerie : tout se débloque avec l'XP gagnée en jouant, ou plus tôt à la
+// boutique avec l'argent du jeu (aucun achat réel).
 import { useState } from 'react';
 import { ACCESSOIRES, ARMES, estDebloque, GRENADES, MAX_ACCESSOIRES, TENUES, type Arme, type Equipement } from '../combat/armes';
 import { gradePourXp } from '../comptes/grades';
@@ -28,6 +29,7 @@ export function EcranArmurerie() {
   const { sauvegarde, modifier, notifier } = useJoueur();
   const [onglet, setOnglet] = useState<Onglet>('armes');
   const xp = sauvegarde.xp;
+  const achats = sauvegarde.economie.achats;
   const a = sauvegarde.armurerie;
 
   const verrou = (o: { xpRequise: number }) => (
@@ -37,9 +39,9 @@ export function EcranArmurerie() {
   );
 
   const equiperArme = (arme: Arme) => {
-    if (!estDebloque(arme, xp)) {
+    if (!estDebloque(arme, xp, achats)) {
       sonErreur();
-      notifier(`Il faut ${arme.xpRequise} XP pour débloquer cette arme.`);
+      notifier(`Il faut ${arme.xpRequise} XP pour débloquer cette arme, ou l'acheter à la boutique.`);
       return;
     }
     sonClic();
@@ -48,9 +50,9 @@ export function EcranArmurerie() {
   };
 
   const equiperSimple = (champ: 'grenade' | 'tenue', o: Equipement) => {
-    if (!estDebloque(o, xp)) {
+    if (!estDebloque(o, xp, achats)) {
       sonErreur();
-      notifier(`Il faut ${o.xpRequise} XP pour débloquer cet objet.`);
+      notifier(`Il faut ${o.xpRequise} XP pour débloquer cet objet, ou l'acheter à la boutique.`);
       return;
     }
     sonClic();
@@ -59,9 +61,9 @@ export function EcranArmurerie() {
   };
 
   const basculerAccessoire = (o: Equipement) => {
-    if (!estDebloque(o, xp)) {
+    if (!estDebloque(o, xp, achats)) {
       sonErreur();
-      notifier(`Il faut ${o.xpRequise} XP pour débloquer cet accessoire.`);
+      notifier(`Il faut ${o.xpRequise} XP pour débloquer cet accessoire, ou l'acheter à la boutique.`);
       return;
     }
     const present = a.accessoires.includes(o.id);
@@ -118,7 +120,7 @@ export function EcranArmurerie() {
             <Section key={emp} titre={emp === 'principale' ? 'Arme principale' : 'Arme secondaire'}>
               <div className="colonne">
                 {ARMES.filter((x) => x.emplacement === emp).map((arme) => {
-                  const ok = estDebloque(arme, xp);
+                  const ok = estDebloque(arme, xp, achats);
                   const equipe = a[emp] === arme.id;
                   return (
                     <div key={arme.id} className={`objet ${equipe ? 'equipe' : ''} ${ok ? '' : 'bloque'}`}>
@@ -168,7 +170,7 @@ export function EcranArmurerie() {
           <div className="colonne">
             {(onglet === 'grenades' ? GRENADES : TENUES).map((o) => {
               const champ = onglet === 'grenades' ? 'grenade' : 'tenue';
-              const ok = estDebloque(o, xp);
+              const ok = estDebloque(o, xp, achats);
               const equipe = a[champ] === o.id;
               return (
                 <div key={o.id} className={`objet ${equipe ? 'equipe' : ''} ${ok ? '' : 'bloque'}`}>
@@ -200,7 +202,7 @@ export function EcranArmurerie() {
         <Section titre={`Accessoires (${a.accessoires.length}/${MAX_ACCESSOIRES})`}>
           <div className="colonne">
             {ACCESSOIRES.map((o) => {
-              const ok = estDebloque(o, xp);
+              const ok = estDebloque(o, xp, achats);
               const equipe = a.accessoires.includes(o.id);
               return (
                 <div key={o.id} className={`objet ${equipe ? 'equipe' : ''} ${ok ? '' : 'bloque'}`}>

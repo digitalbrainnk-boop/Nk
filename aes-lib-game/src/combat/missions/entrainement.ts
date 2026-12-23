@@ -176,6 +176,9 @@ export function missionEntrainement(): DefinitionMission {
       c.baril(-12, 12);
       for (const [x, z] of [[-18, -36], [18, -36], [-18, 14], [18, 14]]) c.arbre(x, z, 1);
       c.maison(-12, -6, -4, 2, { portes: [{ cote: 'e', pos: 0.5 }], hauteur: 3 });
+      // moto pour apprendre à conduire, poules et chèvre près de la maison
+      c.placesMotos.push({ x: 6, z: 11.5, yaw: 0.25 });
+      c.zonesAnimaux.push({ x: -8, z: 6, r: 2.6, especes: ['poule', 'poule', 'chevre'] });
       c.horizon(70);
       return { depart: { x: 0, y: 0, z: 15 }, yaw: 0 };
     },

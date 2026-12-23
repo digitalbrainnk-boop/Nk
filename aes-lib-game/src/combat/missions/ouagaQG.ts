@@ -44,6 +44,9 @@ export function missionQG(): DefinitionMission {
     c.lampadaire(10, 46);
     c.lampadaire(-14, 46);
     c.citerne(-46, -10);
+    // motos garées au bord de la rue, animaux du quartier
+    c.placesMotos.push({ x: 5.2, z: 50.5, yaw: Math.PI / 2 }, { x: -20, z: 47.6, yaw: -Math.PI / 2 });
+    c.zonesAnimaux.push({ x: -30, z: 57.5, r: 4, especes: ['chevre', 'chevre', 'mouton', 'poule'] }, { x: 30, z: 57.5, r: 4, especes: ['chevre', 'poule', 'poule'] });
     c.horizon(115);
 
     // --- enceinte du QG ---

@@ -23,7 +23,7 @@ for f in "$ICI"/variantes/*.json; do
   # matières camouflées recolorées selon la tenue choisie dans l'armurerie
   case "$n" in
     soldat_h2) TEINTE="Fatigue shirt,Fatigue pants,Tactical vest" ;;
-    soldat_h3) TEINTE="Fatigue shirt,Fatigue pants,Cap" ;;
+    soldat_h3) TEINTE="Fatigue shirt,Fatigue pants" ;;
     soldat_*) TEINTE="Fatigue shirt,Fatigue pants" ;;
   esac
   python3 -I "$ICI/empaqueter.py" personnage "$TRAVAIL/simpl/$n.glb:$TRAVAIL/simpl/${n}_loin.glb" "$SORTIE" "$n" "$TEINTE"

@@ -22,6 +22,7 @@ import { Monde, type Boite, type GenreBoite, type Limites, type Point3, type Sol
 import { echelleSurface, materiau, materiauTouffe, type Qualite, type Surface } from './materiaux';
 import { creerVegetation, type ArbrePlace, type EspeceArbre } from './arbres';
 import { dessinerPickup } from './modelesDetail';
+import { amenagerCour, battant, maillagesPeints, poserBattants, type BattantEnAttente, type DecorsPeints, type EspeceAnimal } from './cours';
 
 export interface Palette {
   sol: number[];
@@ -113,12 +114,22 @@ export class Constructeur {
   readonly boites: Boite[] = [];
   readonly sols: Sol[] = [];
   readonly navExtra: Point3[] = [];
+  /** Centres des portes et portails : on n'y pose pas de mobilier de cour. */
+  readonly passages: { x: number; z: number }[] = [];
   readonly animes: Group[] = [];
   /** Arbres et buissons (dessinés en instances, voir arbres.ts). */
   readonly arbres: ArbrePlace[] = [];
   /** Emprise des routes (pour ne pas y faire pousser d'herbe). */
   readonly routes: Rect[] = [];
   readonly marigots: Marigot[] = [];
+  /** Portails et portes en tôle peinte (dessinés à part, avec leur texture). */
+  readonly decorsPeints: DecorsPeints = new Map();
+  /** Battants de portails et de portes, posés (ouverts ou rabattus) au moment de finaliser. */
+  readonly battants: BattantEnAttente[] = [];
+  /** Où promener les animaux domestiques (cours, terrains vagues). */
+  readonly zonesAnimaux: { x: number; z: number; r: number; especes: EspeceAnimal[] }[] = [];
+  /** Motos garées (pilotables). */
+  readonly placesMotos: { x: number; z: number; yaw: number }[] = [];
 
   constructor(
     readonly limites: Limites,
@@ -220,6 +231,7 @@ export class Constructeur {
         const nx = enX ? 0 : 1;
         const nz = enX ? 1 : 0;
         this.navExtra.push({ x: c.x, y: yBase, z: c.z }, { x: c.x + nx * 0.9, y: yBase, z: c.z + nz * 0.9 }, { x: c.x - nx * 0.9, y: yBase, z: c.z - nz * 0.9 });
+        if (yBase < 0.3) this.passages.push({ x: c.x, z: c.z });
         // linteau en béton au-dessus de la porte
         if (o.haut < hauteur - 0.05) {
           const p0 = point(d - 0.1);
@@ -306,6 +318,17 @@ export class Constructeur {
       this.mur(x0, z0 + ep / 2, x0, z1 - ep / 2, 0, h, ep, c, ouvertures.o);
       this.mur(x1, z0 + ep / 2, x1, z1 - ep / 2, 0, h, ep, c, ouvertures.e);
     });
+    // portes en tôle peinte, ouvertes à 90° vers l'intérieur
+    const schemaPorte = Math.floor(this.alea() * 7);
+    for (const p of opts.portes ?? []) {
+      const horiz = p.cote === 'n' || p.cote === 's';
+      const long = horiz ? x1 - x0 : z1 - z0;
+      const centre = Math.max(1, Math.min(long - 1, p.pos * long));
+      const dedans: 1 | -1 = p.cote === 'n' || p.cote === 'o' ? 1 : -1;
+      const u = centre - 0.66;
+      if (horiz) battant(this, x0 + u, p.cote === 'n' ? z0 : z1, 'x', dedans, -1, 1.05, 2.2, schemaPorte, true, ep / 2);
+      else battant(this, p.cote === 'o' ? x0 : x1, z0 + u, 'z', dedans, -1, 1.05, 2.2, schemaPorte, true, ep / 2);
+    }
     // sol intérieur et toit
     this.sur('beton', () => {
       this.t.boite(x0 + ep / 2, 0, z0 + ep / 2, x1 - ep / 2, 0.03, z1 - ep / 2, this.couleur(0xa09888));
@@ -350,8 +373,12 @@ export class Constructeur {
       this.mur(x0, z0, x0, z1, 0, hauteur, 0.35, c, ouv('o', z1 - z0));
       this.mur(x1, z0, x1, z1, 0, hauteur, 0.35, c, ouv('e', z1 - z0));
     });
-    // piliers et portail ouvert (battants rabattus contre le mur)
-    const rouge = this.choix([0x9a3a34, 0x8a2f2c, 0x3f5a46, 0x4a4f56]);
+    // Points de navigation le long de la face intérieure : entre l'enceinte et une maison proche,
+    // le couloir peut être plus étroit que le pas de la grille.
+    for (let x = x0 + 1; x <= x1 - 1; x += 1.2) this.navExtra.push({ x, y: 0, z: z0 + 0.8 }, { x, y: 0, z: z1 - 0.8 });
+    for (let z = z0 + 1; z <= z1 - 1; z += 1.2) this.navExtra.push({ x: x0 + 0.8, y: 0, z }, { x: x1 - 0.8, y: 0, z });
+    // piliers en béton et portail en tôle peinte, les deux battants ouverts vers l'intérieur
+    const schema = Math.floor(this.alea() * 7);
     for (const p of portails) {
       const horiz = p.cote === 'n' || p.cote === 's';
       const long = horiz ? x1 - x0 : z1 - z0;
@@ -359,36 +386,25 @@ export class Constructeur {
       const centre = p.pos * long;
       const zc = p.cote === 'n' ? z0 : p.cote === 's' ? z1 : 0;
       const xc = p.cote === 'o' ? x0 : p.cote === 'e' ? x1 : 0;
+      // l'intérieur de la concession : +z pour le mur nord, -z pour le sud, etc.
+      const dedans: 1 | -1 = p.cote === 'n' || p.cote === 'o' ? 1 : -1;
       for (const s of [-1, 1]) {
         const a = centre + s * (l / 2 + 0.2);
         this.sur('beton', () => {
           if (horiz) this.bloc(x0 + a - 0.22, 0, zc - 0.25, x0 + a + 0.22, hauteur + 0.35, zc + 0.25, 0xc8c2b6, 'mur');
           else this.bloc(xc - 0.25, 0, z0 + a - 0.22, xc + 0.25, hauteur + 0.35, z0 + a + 0.22, 0xc8c2b6, 'mur');
         });
-        // battant ouvert, plaqué vers l'intérieur
-        const b0 = centre + s * (l / 2) - (s > 0 ? l / 2 : 0);
-        this.sur('metal', () => {
-          const col = this.couleur(rouge, 0.04);
-          for (let k = 0; k <= 8; k++) {
-            const u = b0 + (k / 8) * (l / 2);
-            if (horiz) {
-              const zi = p.cote === 'n' ? zc + 0.25 : zc - 0.25;
-              this.t.boite(x0 + u - 0.02, 0.05, zi - 0.02, x0 + u + 0.02, hauteur - 0.1, zi + 0.02, col);
-            } else {
-              const xi = p.cote === 'o' ? xc + 0.25 : xc - 0.25;
-              this.t.boite(xi - 0.02, 0.05, z0 + u - 0.02, xi + 0.02, hauteur - 0.1, z0 + u + 0.02, col);
-            }
-          }
-          if (horiz) {
-            const zi = p.cote === 'n' ? zc + 0.25 : zc - 0.25;
-            for (const y of [0.1, hauteur - 0.18]) this.t.boite(x0 + b0, y, zi - 0.03, x0 + b0 + l / 2, y + 0.08, zi + 0.03, col);
-          } else {
-            const xi = p.cote === 'o' ? xc + 0.25 : xc - 0.25;
-            for (const y of [0.1, hauteur - 0.18]) this.t.boite(xi - 0.03, y, z0 + b0, xi + 0.03, y + 0.08, z0 + b0 + l / 2, col);
-          }
-        });
+        // charnière au bord de l'ouverture, battant à 90°
+        const u = centre + s * (l / 2 - 0.04);
+        if (horiz) battant(this, x0 + u, zc, 'x', dedans, s as 1 | -1, l / 2, hauteur + 0.15, schema, false, 0.2);
+        else battant(this, xc, z0 + u, 'z', dedans, s as 1 | -1, l / 2, hauteur + 0.15, schema, false, 0.2);
       }
     }
+  }
+
+  /** Concession complète : enceinte avec portail peint et cour aménagée (hangar, canaris, moto, animaux). */
+  cour(x0: number, z0: number, x1: number, z1: number, opts: { rural?: boolean } = {}) {
+    amenagerCour(this, x0, z0, x1, z1, opts);
   }
 
   /** Route goudronnée, avec accotements en gravillons et marquage central en tirets. */
@@ -729,6 +745,7 @@ export class Constructeur {
   }
 
   finaliser(espacementNav = 1.6, opts: OptionsFinales = { qualite: 'moyen', ombres: false }): { maillage: Mesh; monde: Monde; vegetation: Group } {
+    poserBattants(this);
     const monde = new Monde(this.limites, this.boites, this.sols);
     monde.construireNavigation(espacementNav, this.navExtra);
     monde.construireCouverts();
@@ -737,6 +754,7 @@ export class Constructeur {
     const vegetation = creerVegetation(this.arbres, opts.ombres, this.alea);
     const herbe = this.herbes(opts.qualite, opts.ombres);
     if (herbe) vegetation.add(herbe);
+    maillagesPeints(this.decorsPeints, opts.ombres, vegetation);
     return { maillage, monde, vegetation };
   }
 }

@@ -63,6 +63,7 @@ export function missionRapide(cfg: ConfigRapide): DefinitionMission {
           if (alea() < 0.5) c.baril(x1 - 4, z0 + 4);
           if (alea() < 0.6) c.arbre(x0 + 17, z0 + 6, 0.9);
           c.sacs(x0 + 8, z0 + 15, 3, 'x');
+          c.cour(x0 + 0.7, z0 + 0.7, x1 - 0.7, z1 - 0.7, { rural: c.palette.acacia });
         } else if (type === 1) {
           for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (alea() < 0.8) c.etal(x0 + 4 + a * 7, z0 + 4 + b * 7);
           c.arbre(x0 + BLOC / 2, z0 + BLOC / 2, 1.2);
@@ -80,6 +81,8 @@ export function missionRapide(cfg: ConfigRapide): DefinitionMission {
           c.caisse(x0 + 15, z0 + 6, 1.1);
           c.buisson(x0 + 18, z0 + 18);
           c.mur(x0 + 2, z1 - 3, x0 + 12, z1 - 3, 0, 1.1, 0.35, c.choix(c.palette.murs), [], 'couvert');
+          // troupeau qui pâture sur le terrain vague
+          c.zonesAnimaux.push({ x: x0 + BLOC / 2, z: z0 + BLOC / 2, r: 7, especes: alea() < 0.5 ? ['vache', 'vache', 'mouton', 'mouton', 'mouton'] : ['ane', 'chevre', 'chevre', 'mouton', 'vache'] });
         } else {
           // place centrale : citerne, sacs de sable, petit marché
           c.citerne(x0 + 4, z0 + 4);
@@ -96,6 +99,8 @@ export function missionRapide(cfg: ConfigRapide): DefinitionMission {
         }
       }
     for (const [x, z] of [[MIN + 2, -MIN - 12], [MIN + 12, -MIN - 2]]) c.epave(x, z, 'x', 0x5a6040);
+    // une moto garée au bord de la rue, juste devant le point de départ
+    c.placesMotos.push({ x: depart.x + 2.4, z: depart.z - 6, yaw: 0.15 });
     // ligne électrique le long de la route ouest
     c.ligneElectrique(MIN - 1.7, MIN + 6, MIN - 1.7, -MIN - 6);
     c.horizon(TAILLE / 2 + 30);

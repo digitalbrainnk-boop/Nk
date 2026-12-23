@@ -27,8 +27,10 @@
   "bottom": "fatigue_pants",
   "shoes": "combat_boots",
   "accessories": [
+   "helmet",
    "utility_belt",
-   "watch"
+   "watch",
+   "sport_gloves"
   ],
   "garmentStyles": {
    "fatigue_shirt": {
@@ -37,11 +39,6 @@
     "color2": "#ffffff"
    },
    "fatigue_pants": {
-    "pattern": "camo",
-    "color": "#808080",
-    "color2": "#ffffff"
-   },
-   "baseball_cap": {
     "pattern": "camo",
     "color": "#808080",
     "color2": "#ffffff"
@@ -57,10 +54,17 @@
    "watch": {
     "pattern": "solid",
     "color": "#1a1a1a"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#b09c74"
+   },
+   "sport_gloves": {
+    "pattern": "leather",
+    "color": "#8a7354"
    }
   },
   "outfit": "none",
-  "hat": "baseball_cap",
   "carry": "backpack"
  }
 }

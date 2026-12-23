@@ -471,6 +471,11 @@ export default function EcranCarte({ villeFocus }: { villeFocus?: string }) {
           <button className="bouton icone" aria-label="Recentrer" onClick={recentrer}>
             <IconeRecentrer width={22} />
           </button>
+          <button className="bouton vue-ensemble" aria-label="Vue d'ensemble : tout le territoire" onClick={() => (setSelection({}), setFeuille(null), recentrerGlobal())}>
+            Vue
+            <br />
+            d’ensemble
+          </button>
         </div>
         {!feuille ? <Legende /> : null}
         <span className="carte-source">© Natural Earth · geoBoundaries (OCHA)</span>

@@ -24,6 +24,19 @@
 
 * { box-sizing: border-box; }
 html, body, #racine { height: 100%; margin: 0; }
+/* Navigateur tenu en portrait : toute l'interface tourne d'un quart de tour (jeu toujours en paysage). */
+html.force-paysage, html.force-paysage body { overflow: hidden; }
+html.force-paysage #racine {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--fenetre-h, 100vh);
+  height: var(--fenetre-l, 100vw);
+  transform-origin: 0 0;
+  transform: translateX(var(--fenetre-l, 100vw)) rotate(90deg);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 body {
   background: radial-gradient(120% 80% at 50% 0%, #1f2a31 0%, var(--ardoise-1) 55%, var(--ardoise-0) 100%) fixed;
   color: var(--texte);
@@ -310,3 +323,4 @@ input.interrupteur:checked { background: #1f4a2c; border-color: var(--vert); }
 input.interrupteur:checked::after { transform: translateX(22px); background: var(--vert); }
 input.interrupteur:focus-visible { outline: 3px solid var(--ambre); outline-offset: 2px; }
 label.objet { align-items: flex-start; }
+.carte-outils .vue-ensemble { min-height: 44px; padding: 4px 6px; font-size: 11px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.04em; max-width: 64px; white-space: normal; }

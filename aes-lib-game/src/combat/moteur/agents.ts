@@ -9,7 +9,7 @@ import type { Monde, Point3, PointCouvert } from './monde';
 import type { Camp, Cible, Ordre, SourceDegats } from './types';
 import type { ReglageDifficulte } from '../../ennemis/unites';
 
-export type TypeAgent = 'fantassin' | 'chef' | 'poseur' | 'allie' | 'civil' | 'otage';
+export type TypeAgent = 'fantassin' | 'chef' | 'poseur' | 'corrompu' | 'allie' | 'civil' | 'otage';
 type Etat = 'garde' | 'combat' | 'repli' | 'enquete' | 'reddition' | 'mort' | 'a-terre' | 'calme' | 'panique' | 'cache' | 'retenu' | 'evacuation' | 'parti';
 
 export interface Bruit {
@@ -85,6 +85,7 @@ export class Agent implements Cible {
   readonly type: TypeAgent;
   readonly nom: string;
   readonly modele: Humain;
+  readonly style: StyleHumain;
   readonly pos = new Vector3();
   yaw = 0;
   vitesse = 0;
@@ -145,6 +146,7 @@ export class Agent implements Cible {
     this.type = o.type;
     this.nom = o.nom;
     this.modele = creerHumain(o.style);
+    this.style = o.style;
     this.pos.set(o.pos.x, o.pos.y, o.pos.z);
     this.yaw = this.regardYaw = o.yaw ?? 0;
     this.vie = this.vieMax = o.vie;

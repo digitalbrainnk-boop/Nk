@@ -32,7 +32,12 @@ import type { DefinitionMission, ResultatCombat } from './mission';
 import type { Cible, Ordre, SourceDegats } from './types';
 import { Pickup } from './vehicules';
 import { configurerMateriaux, RIDES } from './materiaux';
-import { reglerObservateur, type VariantePersonnage } from './personnages';
+import { modeleArmeSol, reglerObservateur, type VariantePersonnage } from './personnages';
+import { Coffre, contenuCoffre, creerArmeSimple, creerCaisseMunitions, creerChargeurs, tirerRarete } from './objets';
+import { Animal, MAX_ANIMAUX } from './animaux';
+import { Moto } from './moto';
+import { CaisseParachute, CibleFrappe, creerAvionCargo, Missile, SOUTIENS, type TypeSoutien } from './soutiens';
+import type { CoffreRamasse, RareteCoffre } from './mission';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
 import type { Difficulte } from '../../campagne/types';
 import type { Soldat } from '../../escouade/soldats';
@@ -52,6 +57,15 @@ import {
   sonToucheEnnemi,
   sonVide,
   demarrerVent,
+  sonCoffre,
+  sonRamasser,
+  sonSifflement,
+  sonAvion,
+  sonAppelSoutien,
+  demarrerMoto,
+  reglerMoto,
+  arreterMoto,
+  sonAnimal,
   arreterVent,
 } from '../../sons/combat';
 import { sonRadio } from '../../sons/audio';
@@ -86,6 +100,21 @@ export interface EtatHUD {
   fin: { succes: boolean; raison: string } | null;
   ips: number;
   ralenti: boolean;
+  /** Munitions : chargeur presque vide, à recharger, ou plus rien du tout. */
+  alerteMunitions: 'faible' | 'recharger' | 'plus' | null;
+  soutiens: { id: TypeSoutien; nom: string; pret: number; restant: number }[];
+  moto: { kmh: number } | null;
+  notification: string | null;
+  coffres: { ouverts: number; total: number };
+}
+
+/** Ce que montre la carte complète. */
+export interface ElementCarte {
+  type: 'joueur' | 'allie' | 'ennemi' | 'civil' | 'otage' | 'objectif' | 'coffre' | 'munitions' | 'moto' | 'largage' | 'arme';
+  x: number;
+  z: number;
+  yaw?: number;
+  rarete?: RareteCoffre;
 }
 
 export interface ElementsHUD {
@@ -114,6 +143,22 @@ export interface OptionsMoteur {
   surPause: () => void;
   surErreur?: (m: string) => void;
   debug?: boolean;
+  /** Niveaux d'amélioration des armes achetés avec des diamants. */
+  ameliorations?: Record<string, number>;
+  /** Qui dirige la mission à la radio. */
+  commandant?: 'qg' | 'traore';
+}
+
+interface ArmeAuSol {
+  groupe: Object3D;
+  pos: Vector3;
+  id: string;
+  chargeur: number;
+  reserve: number;
+  /** Arme du joueur posée (garde accessoires et améliorations). */
+  arme?: ArmeEnMain;
+  interaction: Interaction;
+  vivant: boolean;
 }
 
 interface ArmeEnMain {
@@ -270,6 +315,25 @@ export class Moteur {
   private ratioMax: number;
   private entreesClavier = false;
   private drapeaux: { groupe: Group; t: number; hauteur: number }[] = [];
+  // objets du monde : coffres, caisses, armes au sol, animaux, motos, soutiens
+  private coffres: { c: Coffre; pos: Vector3 }[] = [];
+  readonly butin: CoffreRamasse[] = [];
+  private caissesMunitions: Vector3[] = [];
+  private armesSol: ArmeAuSol[] = [];
+  private chargeursSol: { groupe: Object3D; pos: Vector3; vivant: boolean }[] = [];
+  private animaux: Animal[] = [];
+  readonly motos: Moto[] = [];
+  private moto: Moto | null = null;
+  private regardMoto = 0;
+  private prochainBruitMoto = 0;
+  private interactionDescendre: Interaction | null = null;
+  private soutienPret: Record<TypeSoutien, number> = { missiles: 25, largage: 15, renforts: 40 };
+  private largages: { caisse: CaisseParachute; pos: Vector3; pris: boolean }[] = [];
+  private notificationTexte: string | null = null;
+  private notificationFin = 0;
+  private manches: [number, number, number] = [0, 0, 0];
+  private peau = 0;
+  private prochainCriAnimal = 0;
   private animes: { objet: Object3D; maj: (dt: number) => boolean }[] = [];
 
   stats = { tirs: 0, touches: 0, eliminations: 0, captures: 0, fautes: 0, civilsSauves: 0 };
@@ -343,8 +407,10 @@ export class Moteur {
     // Armes
     const manches = couleursTenue(o.armurerie.tenue);
     const peau = PEAUX[(o.soldat.id.charCodeAt(0) + o.soldat.id.length) % PEAUX.length];
+    this.manches = manches;
+    this.peau = peau;
     for (const id of [o.armurerie.principale, o.armurerie.secondaire]) {
-      const def = armeCombat(id, o.armurerie.accessoires);
+      const def = armeCombat(id, o.armurerie.accessoires, o.ameliorations?.[id] ?? 0);
       const vue = creerVueArme(def.categorie, manches, peau);
       vue.groupe.visible = false;
       this.groupeArme.add(vue.groupe);
@@ -434,6 +500,9 @@ export class Moteur {
     }
     this.competencePrete = 6;
     this.mission.demarrer(this);
+    if (o.commandant === 'traore')
+      this.radioFile.unshift({ qui: 'Cne Traoré', texte: 'Ici le capitaine Traoré. Avancez groupés, protégez la population et ne tirez que sur une menace sûre. Bonne mission.', duree: 6 });
+    this.placerObjetsMonde(depart);
     this.redimensionner();
     window.addEventListener('resize', this.redimensionner);
     document.addEventListener('visibilitychange', this.surVisibilite);
@@ -468,7 +537,7 @@ export class Moteur {
   vitesseDebug = 1;
 
   private iteration(dt: number) {
-    if (!this.enPause) for (let k = 0; k < this.vitesseDebug; k++) this.miseAJour(dt);
+    if (!this.enPause && !this.fige) for (let k = 0; k < this.vitesseDebug; k++) this.miseAJour(dt);
     this.rendre();
     this.mesurer(dt);
   }
@@ -476,6 +545,7 @@ export class Moteur {
   pause() {
     if (this.enPause || this.finEnvoyee) return;
     this.enPause = true;
+    if (this.moto) reglerMoto(0);
     this.controles.relacher();
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.o.surPause();
@@ -502,6 +572,7 @@ export class Moteur {
     this.o.canvas.removeEventListener('webglcontextlost', this.surPerteContexte);
     this.controles.detruire();
     arreterVent();
+    arreterMoto();
     this.scene.traverse((o) => {
       if (o instanceof Mesh && o.geometry && !o.geometry.userData.partage && o.geometry.attributes.position?.count > 5000) o.geometry.dispose();
     });
@@ -555,7 +626,14 @@ export class Moteur {
     return a;
   }
 
-  ajouterEnnemi(type: 'fantassin' | 'chef' | 'poseur', pos: Point3, opts: { zone?: { x: number; z: number; r: number }; sentinelle?: boolean; yaw?: number; alerte?: boolean } = {}) {
+  private corrompusAnnonces = false;
+  ajouterEnnemi(type: 'fantassin' | 'chef' | 'poseur' | 'corrompu', pos: Point3, opts: { zone?: { x: number; z: number; r: number }; sentinelle?: boolean; yaw?: number; alerte?: boolean } = {}) {
+    // environ un fantassin sur cinq est un soldat corrompu passé à l'ennemi
+    if (type === 'fantassin' && !this.mission.entrainement && Math.random() < 0.2) type = 'corrompu';
+    if (type === 'corrompu' && !this.corrompusAnnonces) {
+      this.corrompusAnnonces = true;
+      this.radio('QG', 'Attention : des soldats corrompus combattent avec l’ennemi. Treillis sans drapeau, brassard rouge. Ce ne sont pas des nôtres.', undefined, 5.5);
+    }
     const u = UNITES.find((x) => x.id === `fdo-${type}`)!;
     const d = this.difficulte;
     const a = new Agent({
@@ -569,8 +647,8 @@ export class Moteur {
       peutSeRendre: type !== 'chef',
       contournement: u.comportements.includes('contournement'),
       boss: !!u.boss,
-      degats: type === 'chef' ? 10 : 7,
-      precision: d.precisionEnnemis,
+      degats: type === 'chef' ? 10 : type === 'corrompu' ? 8 : 7,
+      precision: d.precisionEnnemis * (type === 'corrompu' ? 1.15 : 1),
       cadence: 5.5,
       zone: opts.zone,
       sentinelle: opts.sentinelle,
@@ -643,7 +721,14 @@ export class Moteur {
   }
 
   radio(qui: string, texte: string, langue?: string, duree = 4.5) {
+    if (qui === 'QG' && this.o.commandant === 'traore') qui = 'Cne Traoré';
     this.radioFile.push({ qui, texte, langue, duree });
+  }
+
+  /** Message bref au centre de l'écran (ramassage, coffre…). */
+  notifier(texte: string, duree = 2.2) {
+    this.notificationTexte = texte;
+    this.notificationFin = this.temps + duree;
   }
 
   quete(id: string, reussie: boolean) {
@@ -658,6 +743,7 @@ export class Moteur {
   terminer(succes: boolean, raison: string, delai = 2.5) {
     if (this.fin) return;
     this.fin = { succes, raison };
+    arreterMoto();
     this.finDans = delai;
     this.controles.relacher();
     if (succes) sonObjectif();
@@ -702,6 +788,7 @@ export class Moteur {
       if (e.agent.camp === 'ennemi') {
         this.stats.eliminations++;
         if (e.source.joueur) this.toucheJusqua = this.temps + 0.25;
+        if (!this.mission.entrainement) this.lacherButin(e.agent);
       }
       if (e.agent.camp === 'civil' && e.source.joueur) this.faute('Un civil a été tué.');
     }
@@ -795,6 +882,8 @@ export class Moteur {
     if (!this.fin) this.mission.mettreAJour(this, dt);
     this.majDrapeaux(dt);
     for (let i = this.animes.length - 1; i >= 0; i--) if (!this.animes[i].maj(dt)) this.animes.splice(i, 1);
+    this.majObjetsMonde(dt);
+    if (e.soutien && !this.fin) this.appelerSoutien(e.soutien);
     // santé qui remonte à l'abri
     if (this.joueur.vivant && this.temps - this.dernierDegat > this.difficulte.delaiSoin) {
       this.joueur.vie = Math.min(this.joueur.vieMax, this.joueur.vie + (8 + this.o.soldat.stats.endurance * 1.4) * dt);
@@ -873,6 +962,7 @@ export class Moteur {
       ...this.stats,
       quetes: [...this.quetesReussies],
       quetesEchouees: [...this.quetesEchouees],
+      butin: { coffres: [...this.butin] },
     };
   }
 
@@ -883,6 +973,12 @@ export class Moteur {
   private majJoueur(dt: number, e: Entrees) {
     const j = this.joueur;
     if (!j.vivant) return;
+    if (this.moto) {
+      this.majConduite(dt, e);
+      if (e.ordre) this.donnerOrdre(e.ordre);
+      this.majInteractions(e);
+      return;
+    }
     const a = this.arme;
     // regard (avec aide à la visée sur écran tactile)
     const fovK = this.camera.fov / 72;
@@ -943,7 +1039,9 @@ export class Moteur {
     }
     // rechargement
     const barrage = this.barrageJusqua > this.temps;
-    if ((e.recharger || (a.chargeur === 0 && e.tir)) && this.rechargeFin === 0 && a.chargeur < a.def.chargeur && a.reserve > 0 && !barrage) {
+    // rechargement : bouton, ou automatique dès que le chargeur est vide
+    const videAuto = a.chargeur === 0 && this.temps >= this.prochainTir && this.changementFin <= this.temps;
+    if ((e.recharger || videAuto) && this.rechargeFin === 0 && a.chargeur < a.def.chargeur && a.reserve > 0 && !barrage) {
       this.rechargeFin = this.temps + a.def.rechargement;
       this.rechargeDebut = this.temps;
       this.compteurs.rechargements++;
@@ -971,19 +1069,7 @@ export class Moteur {
     if (e.competence) this.activerCompetence();
     // ordres
     if (e.ordre) this.donnerOrdre(e.ordre);
-    // interaction la plus proche
-    let best: Interaction | null = null;
-    let bd = Infinity;
-    for (const i of this.interactions) {
-      if (!i.actif()) continue;
-      const d = i.pos.distanceTo(tmp.set(j.pos.x, j.pos.y + 0.8, j.pos.z));
-      if (d < i.rayon && d < bd) {
-        best = i;
-        bd = d;
-      }
-    }
-    this.interactionCourante = best;
-    if (e.interagir && best) best.action();
+    this.majInteractions(e);
     // aide à la visée
     this.aideVisee = 1;
     if (!e.clavier) {
@@ -1001,6 +1087,24 @@ export class Moteur {
         }
       }
     }
+  }
+
+  /** Interaction la plus proche (à moto : seulement « Descendre »). */
+  private majInteractions(e: Entrees) {
+    const j = this.joueur;
+    let best: Interaction | null = null;
+    let bd = Infinity;
+    for (const i of this.interactions) {
+      if (this.moto && i !== this.interactionDescendre) continue;
+      if (!i.actif()) continue;
+      const d = i.pos.distanceTo(tmp.set(j.pos.x, j.pos.y + 0.8, j.pos.z));
+      if (d < i.rayon && d < bd) {
+        best = i;
+        bd = d;
+      }
+    }
+    this.interactionCourante = best;
+    if (e.interagir && best) best.action();
   }
 
   private tirer(a: ArmeEnMain, j: JoueurCombat, barrage: boolean) {
@@ -1430,6 +1534,10 @@ export class Moteur {
       this.secousse = Math.max(0, this.secousse - 0.05);
     }
     this.camera.rotation.set(j.pitch, j.yaw, 0);
+    if (this.moto && j.vivant) {
+      this.moto.yeux(this.camera.position);
+      this.camera.rotation.z = this.moto.inclinaison * 0.55;
+    }
     if (!j.vivant) {
       this.camera.position.y = j.pos.y + 0.4;
       this.camera.rotation.z = 0.6;
@@ -1464,7 +1572,7 @@ export class Moteur {
     }
     if (this.changementFin > this.temps) g.position.y -= (this.changementFin - this.temps) * 0.8;
     g.rotation.x += (rotX - g.rotation.x) * 0.4;
-    this.groupeArme.visible = !lunette && j.vivant;
+    this.groupeArme.visible = !lunette && j.vivant && !this.moto;
     this.arme.vue.flamme.visible = this.temps - this.dernierTirVisuel < 0.05;
     this.eclairBouche.intensity = this.arme.vue.flamme.visible ? 5 : 0;
     // rendu de la scène puis de l'arme (jamais coupée par les murs)
@@ -1542,6 +1650,11 @@ export class Moteur {
       fin: this.fin,
       ips: this.ips,
       ralenti: this.ralentiJusqua > this.temps,
+      alerteMunitions: this.barrageJusqua > this.temps || this.moto ? null : a.chargeur === 0 && a.reserve === 0 ? 'plus' : a.chargeur === 0 ? 'recharger' : a.chargeur <= Math.max(1, Math.floor(a.def.chargeur * 0.25)) && this.rechargeFin === 0 ? 'faible' : null,
+      soutiens: SOUTIENS.map((x) => ({ id: x.id, nom: x.nom, pret: Math.max(0, Math.min(1, 1 - (this.soutienPret[x.id] - this.temps) / x.recharge)), restant: Math.max(0, Math.ceil(this.soutienPret[x.id] - this.temps)) })),
+      moto: this.moto ? { kmh: this.moto.kmh } : null,
+      notification: this.notificationFin > this.temps ? this.notificationTexte : null,
+      coffres: { ouverts: this.coffres.filter((c) => c.c.ouvert).length, total: this.coffres.length },
     });
     if (this.temps >= this.prochaineCarte) {
       this.prochaineCarte = this.temps + 0.12;
@@ -1589,6 +1702,14 @@ export class Moteur {
       else if (a.revele > this.temps || a.repere > this.temps) point(a.pos.x, a.pos.z, '#d9483b', 3.5);
     }
     for (const p of this.pickups) if (p.vivant && (p.revele > this.temps || p.repere > this.temps)) point(p.pos.x, p.pos.z, '#d9483b', 5);
+    const carre = (px: number, pz: number, couleur: string, cote: number) => {
+      x.fillStyle = couleur;
+      x.fillRect(px - cote / echelle / 2, pz - cote / echelle / 2, cote / echelle, cote / echelle);
+    };
+    for (const m of this.caissesMunitions) carre(m.x, m.z, '#7fc45a', 6);
+    for (const l of this.largages) if (!l.pris) carre(l.pos.x, l.pos.z, '#7fc45a', 7);
+    for (const c of this.coffres) if (!c.c.ouvert && c.pos.distanceTo(j.pos) < 45) carre(c.pos.x, c.pos.z, c.c.rarete === 'or' ? '#ffc93a' : c.c.rarete === 'argent' ? '#d7dde3' : '#c8844c', 6);
+    for (const m of this.motos) if (m !== this.moto) point(m.pos.x, m.pos.z, '#4aa8ff', 3);
     if (this.marqueurPos) point(this.marqueurPos.x, this.marqueurPos.z, '#f0b54a', 4);
     x.restore();
     // le joueur (flèche au centre)
@@ -1607,6 +1728,606 @@ export class Moteur {
     x.stroke();
   }
 
+
+  // ---------------- objets du monde ----------------
+
+  /** Points de navigation au sol, à ciel ouvert, assez dégagés. */
+  private pointsDegages(filtre: (x: number, z: number) => boolean, rayon = 0.7): Vector3[] {
+    const res: Vector3[] = [];
+    for (const n of this.monde.noeuds) {
+      if (n.y > 0.4 || !filtre(n.x, n.z)) continue;
+      if (!this.monde.libre(n.x, n.y, n.z, rayon, 1.2)) continue;
+      if (this.monde.rayon(n.x, n.y + 0.5, n.z, 0, 1, 0, 40)) continue; // sous un toit
+      res.push(new Vector3(n.x, n.y, n.z));
+    }
+    return res;
+  }
+
+  private tirerPoints(points: Vector3[], n: number, ecart: number, deja: Vector3[] = []): Vector3[] {
+    const pris: Vector3[] = [];
+    const melange = [...points].sort(() => Math.random() - 0.5);
+    for (const p of melange) {
+      if (pris.length >= n) break;
+      if ([...pris, ...deja].some((q) => Math.hypot(q.x - p.x, q.z - p.z) < ecart)) continue;
+      pris.push(p);
+    }
+    return pris;
+  }
+
+  /** Coffres surprise, caisses de munitions, motos garées et animaux domestiques. */
+  private placerObjetsMonde(depart: Point3) {
+    const g = this.o.graphismes;
+    const ombres = g !== 'bas';
+    const loinDepart = (d: number) => (x: number, z: number) => Math.hypot(x - depart.x, z - depart.z) >= d;
+    // caisses de munitions : une près du départ, une ou deux plus loin
+    const pres = this.pointsDegages((x, z) => {
+      const d = Math.hypot(x - depart.x, z - depart.z);
+      return d > 3.5 && d < 11;
+    }, 0.9);
+    const loin = this.pointsDegages(loinDepart(30), 0.9);
+    const caisses = [...this.tirerPoints(pres, 1, 5), ...this.tirerPoints(loin, this.mission.entrainement ? 0 : 2, 40)];
+    for (const p of caisses) {
+      const m = creerCaisseMunitions();
+      m.position.copy(p);
+      m.rotation.y = Math.random() * Math.PI;
+      if (ombres) m.traverse((o) => (o.castShadow = true));
+      this.scene.add(m);
+      this.monde.ajouterBoite({ x0: p.x - 0.55, y0: p.y, z0: p.z - 0.55, x1: p.x + 0.55, y1: p.y + 0.8, z1: p.z + 0.55, genre: 'couvert', actif: true });
+      this.caissesMunitions.push(p);
+      this.ajouterInteraction({
+        pos: new Vector3(p.x, p.y + 0.6, p.z),
+        rayon: 2.1,
+        libelle: 'Munitions',
+        actif: () => this.armes.some((a) => a.reserve < a.def.reserve || a.chargeur < a.def.chargeur) || this.grenades < 3,
+        action: () => {
+          for (const a of this.armes) {
+            a.reserve = Math.max(a.reserve, a.def.reserve);
+            if (a !== this.arme || this.rechargeFin === 0) {
+              const n = Math.min(a.def.chargeur - a.chargeur, a.reserve);
+              a.chargeur += n;
+              a.reserve -= n;
+              a.reserve = Math.max(a.reserve, a.def.reserve);
+            }
+          }
+          this.grenades = Math.max(this.grenades, 3);
+          sonRamasser();
+          this.notifier('Munitions et grenades rechargées');
+        },
+      });
+    }
+    // coffres surprise (pas à l'entraînement)
+    if (!this.mission.entrainement) {
+      const n = 2 + (Math.random() < 0.5 ? 1 : 0);
+      for (const p of this.tirerPoints(this.pointsDegages(loinDepart(22), 0.6), n, 28, caisses)) {
+        const c = new Coffre(tirerRarete(Math.random));
+        c.groupe.position.copy(p);
+        c.groupe.rotation.y = Math.random() * Math.PI * 2;
+        if (ombres) c.groupe.traverse((o) => (o.castShadow = o instanceof Mesh && !(o.material instanceof MeshBasicMaterial)));
+        this.scene.add(c.groupe);
+        this.coffres.push({ c, pos: p });
+        this.ajouterInteraction({
+          pos: new Vector3(p.x, p.y + 0.5, p.z),
+          rayon: 1.9,
+          libelle: `Ouvrir le coffre (${c.nom})`,
+          actif: () => !c.ouvert,
+          action: () => {
+            c.ouvrir();
+            sonCoffre(c.rarete);
+            vibrer(40);
+            this.butin.push(contenuCoffre(c.rarete, Math.random));
+            this.notifier(`Coffre ${c.nom} récupéré : contenu révélé au bilan`, 3);
+          },
+        });
+      }
+    }
+    // motos garées
+    const places = [...this.constructeur.placesMotos].slice(0, 1).concat([...this.constructeur.placesMotos].slice(1).sort(() => Math.random() - 0.5).slice(0, 3));
+    for (const p of places) {
+      const y = this.monde.hauteurSol(p.x, p.z, 0.5);
+      if (!this.monde.libre(p.x, y, p.z, 0.5, 1)) continue;
+      const m = new Moto(p.x, y, p.z, p.yaw, ombres);
+      m.garer(this.monde);
+      this.scene.add(m.groupe);
+      this.motos.push(m);
+      this.ajouterInteraction({
+        pos: m.pos,
+        rayon: 1.9,
+        libelle: 'Monter sur la moto',
+        actif: () => !this.moto && !m.pilotee && Math.abs(m.vitesse) < 0.5,
+        action: () => this.monter(m),
+      });
+    }
+    this.interactionDescendre = this.ajouterInteraction({
+      pos: this.joueur.pos,
+      rayon: 3,
+      libelle: 'Descendre de la moto',
+      actif: () => !!this.moto,
+      action: () => this.descendre(),
+    });
+    // animaux des cours et des terrains vagues
+    let reste: number = MAX_ANIMAUX[g];
+    for (const z of [...this.constructeur.zonesAnimaux].sort(() => Math.random() - 0.5)) {
+      for (const espece of z.especes) {
+        if (reste <= 0) break;
+        for (let k = 0; k < 6; k++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = Math.sqrt(Math.random()) * z.r;
+          const x = z.x + Math.cos(a) * r;
+          const zz = z.z + Math.sin(a) * r;
+          if (!this.monde.libre(x, 0, zz, 0.35, 0.9)) continue;
+          const an = new Animal(espece, x, zz, z, ombres && g === 'eleve');
+          this.scene.add(an.groupe);
+          this.animaux.push(an);
+          reste--;
+          break;
+        }
+      }
+    }
+  }
+
+  private majObjetsMonde(dt: number) {
+    const j = this.joueur;
+    if (this.moto && !j.vivant) arreterMoto();
+    for (const c of this.coffres) c.c.maj(dt);
+    // chargeurs ramassés en passant dessus
+    for (const ch of this.chargeursSol) {
+      if (!ch.vivant || this.moto) continue;
+      if (Math.hypot(ch.pos.x - j.pos.x, ch.pos.z - j.pos.z) < 1.3 && Math.abs(ch.pos.y - j.pos.y) < 1.2) {
+        if (!this.armes.some((a) => a.reserve < a.def.reserve * 2)) continue;
+        ch.vivant = false;
+        this.scene.remove(ch.groupe);
+        let total = 0;
+        for (const a of this.armes) {
+          const n = Math.min(a.def.chargeur, Math.max(0, a.def.reserve * 2 - a.reserve));
+          a.reserve += n;
+          total += n;
+        }
+        sonRamasser();
+        this.notifier(`+${total} munitions`);
+      }
+    }
+    // largages
+    for (const l of this.largages) l.caisse.maj(dt);
+    // motos (celle qu'on conduit est gérée avec le joueur)
+    for (const m of this.motos) if (m !== this.moto && (Math.abs(m.vitesse) > 0.01 || m.pilotee)) {
+      m.maj(dt, null, this.monde);
+      if (Math.abs(m.vitesse) <= 0.01) {
+        m.pilotee = false;
+        m.garer(this.monde);
+      }
+    }
+    // animaux
+    if (this.animaux.length) {
+      const crier = (espece: Parameters<typeof sonAnimal>[0], pos: Vector3) => {
+        if (this.temps < this.prochainCriAnimal) return;
+        this.prochainCriAnimal = this.temps + 1.5;
+        sonAnimal(espece, this.spatial(pos));
+      };
+      for (const a of this.animaux) a.maj(dt, this.temps, this.monde, this.bruits, j.pos, this.camera.position, crier);
+    }
+  }
+
+  /** Un ennemi tombé lâche son arme (à ramasser) et parfois des chargeurs. */
+  private lacherButin(agent: Agent) {
+    const type = agent.style.arme;
+    if (type === 'aucune' || agent.style.mitrailleur) return;
+    const id = type === 'pistolet' ? 'pa-sahel' : type === 'lourde' ? 'mt-tonnerre' : type === 'sniper' ? 'sn-faucon' : 'fa-harmattan';
+    const def = armeCombat(id, [], 0);
+    agent.modele.lacherArme?.();
+    const a = Math.random() * Math.PI * 2;
+    const pos = new Vector3(agent.pos.x + Math.cos(a) * 0.6, agent.pos.y, agent.pos.z + Math.sin(a) * 0.6);
+    pos.y = this.monde.hauteurSol(pos.x, pos.z, agent.pos.y + 0.5);
+    this.deposerArme(pos, id, Math.round(def.chargeur * (0.35 + Math.random() * 0.65)), def.chargeur * (1 + Math.floor(Math.random() * 2)), type === 'lourde' ? 1.12 : 1);
+    if (Math.random() < 0.6) {
+      const g = creerChargeurs();
+      const b = a + 2;
+      g.position.set(agent.pos.x + Math.cos(b) * 0.7, pos.y, agent.pos.z + Math.sin(b) * 0.7);
+      g.rotation.y = Math.random() * 6;
+      this.scene.add(g);
+      this.chargeursSol.push({ groupe: g, pos: g.position, vivant: true });
+      if (this.chargeursSol.length > 12) {
+        const v = this.chargeursSol.shift()!;
+        this.scene.remove(v.groupe);
+      }
+    }
+  }
+
+  private deposerArme(pos: Vector3, id: string, chargeur: number, reserve: number, echelle = 1, arme?: ArmeEnMain) {
+    const def = arme?.def ?? armeCombat(id, [], 0);
+    const groupe = modeleArmeSol(def.categorie === 'pistolet' ? 'pistolet' : 'fusil') ?? creerArmeSimple();
+    groupe.scale.setScalar(echelle);
+    groupe.position.set(pos.x, pos.y + 0.05, pos.z);
+    groupe.rotation.y = Math.random() * Math.PI * 2;
+    this.scene.add(groupe);
+    const sol: ArmeAuSol = {
+      groupe,
+      pos: groupe.position,
+      id,
+      chargeur,
+      reserve,
+      arme,
+      vivant: true,
+      interaction: null as unknown as Interaction,
+    };
+    const court = def.nom.replace(/ «.*»/, '').replace(/ \+\d$/, '');
+    const armes = this.armes;
+    sol.interaction = this.ajouterInteraction({
+      pos: new Vector3(pos.x, pos.y + 0.3, pos.z),
+      rayon: 1.6,
+      // même modèle que l'une de ses armes : on ne prend que les balles
+      get libelle() {
+        return !arme && armes.some((x) => x.def.id === id) ? `Prendre les munitions (${court})` : `Prendre : ${court}`;
+      },
+      actif: () => sol.vivant && !this.moto,
+      action: () => this.prendreArme(sol),
+    });
+    this.armesSol.push(sol);
+    // pas plus de 8 armes au sol
+    const vivantes = this.armesSol.filter((x) => x.vivant);
+    if (vivantes.length > 8) this.retirerArmeSol(vivantes[0]);
+  }
+
+  private retirerArmeSol(sol: ArmeAuSol) {
+    sol.vivant = false;
+    this.scene.remove(sol.groupe);
+    const i = this.interactions.indexOf(sol.interaction);
+    if (i >= 0) this.interactions.splice(i, 1);
+    this.armesSol = this.armesSol.filter((x) => x.vivant);
+  }
+
+  /** Ramasse une arme : même modèle → on prend ses balles ; sinon on l'échange contre la sienne. */
+  private prendreArme(sol: ArmeAuSol) {
+    if (!sol.vivant) return;
+    const meme = this.armes.find((x) => x.def.id === sol.id);
+    if (meme && !sol.arme) {
+      const n = sol.chargeur + sol.reserve;
+      meme.reserve += n;
+      this.retirerArmeSol(sol);
+      sonRamasser();
+      this.notifier(`+${n} munitions (${meme.def.nom.replace(/ «.*»/, '')})`);
+      return;
+    }
+    const nouvelle: ArmeEnMain = sol.arme ?? (() => {
+      const def = armeCombat(sol.id, [], 0);
+      const vue = creerVueArme(def.categorie, this.manches, this.peau);
+      return { def, chargeur: sol.chargeur, reserve: sol.reserve, vue };
+    })();
+    const emplacement = nouvelle.def.categorie === 'pistolet' ? 1 : 0;
+    const ancienne = this.armes[emplacement];
+    this.retirerArmeSol(sol);
+    // on pose son ancienne arme à ses pieds (elle reste ramassable)
+    this.groupeArme.remove(ancienne.vue.groupe);
+    const j = this.joueur;
+    this.deposerArme(new Vector3(j.pos.x - Math.sin(j.yaw) * 0.8, j.pos.y, j.pos.z - Math.cos(j.yaw) * 0.8), ancienne.def.id, ancienne.chargeur, ancienne.reserve, 1, ancienne);
+    this.armes[emplacement] = nouvelle;
+    for (const a of this.armes) a.vue.groupe.visible = false;
+    this.groupeArme.add(nouvelle.vue.groupe);
+    this.iArme = emplacement;
+    nouvelle.vue.groupe.visible = true;
+    this.rechargeFin = 0;
+    this.changementFin = this.temps + 0.5;
+    sonRamasser();
+    this.notifier(`Arme récupérée : ${nouvelle.def.nom}`);
+  }
+
+  // ---------------- moto ----------------
+
+  private monter(m: Moto) {
+    if (this.moto) return;
+    this.moto = m;
+    m.enfourcher();
+    this.rechargeFin = 0;
+    this.visee = false;
+    this.controles.forcerVisee(false);
+    this.joueur.accroupi = false;
+    this.regardMoto = 0;
+    this.joueur.yaw = m.yaw;
+    demarrerMoto();
+    this.notifier('Joystick : avant = gaz, arrière = frein, gauche/droite = direction', 3.5);
+  }
+
+  private descendre() {
+    const m = this.moto;
+    if (!m) return;
+    if (Math.abs(m.vitesse) > 4) {
+      this.notifier('Ralentissez pour descendre (joystick vers l’arrière)');
+      return;
+    }
+    const c = Math.cos(m.yaw);
+    const s = Math.sin(m.yaw);
+    // à gauche, à droite, puis derrière la moto
+    const essais = [
+      [-c * 1.0, s * 1.0],
+      [c * 1.0, -s * 1.0],
+      [s * 1.6, c * 1.6],
+    ];
+    const j = this.joueur;
+    for (const [dx, dz] of essais) {
+      const x = m.pos.x + dx;
+      const z = m.pos.z + dz;
+      const y = this.monde.hauteurSol(x, z, m.pos.y + 0.6);
+      if (!this.monde.libre(x, y, z)) continue;
+      j.pos.set(x, y, z);
+      j.vel.set(0, 0, 0);
+      j.yaw = m.yaw + this.regardMoto;
+      this.moto = null;
+      m.vitesse = 0;
+      m.pilotee = false;
+      m.garer(this.monde);
+      arreterMoto();
+      return;
+    }
+    this.notifier('Pas de place pour descendre ici');
+  }
+
+  private majConduite(dt: number, e: Entrees) {
+    const m = this.moto!;
+    const j = this.joueur;
+    const choc = m.maj(dt, { gaz: e.deplY, direction: e.deplX }, this.monde);
+    if (choc > 7) {
+      this.subirJoueur((choc - 7) * 5, { pos: m.pos.clone(), camp: 'ennemi', joueur: false });
+      this.secousse = Math.max(this.secousse, 0.6);
+      vibrer(90);
+    }
+    // regard libre autour du guidon, qui revient doucement vers l'avant
+    const k = 0.0034 * (e.clavier ? 1 : 1.1);
+    this.regardMoto = Math.max(-1.8, Math.min(1.8, this.regardMoto - e.regardX * k));
+    if (Math.abs(e.regardX) < 0.5) this.regardMoto *= 1 - Math.min(1, dt * 1.2);
+    j.pitch = Math.max(-1.2, Math.min(1.0, j.pitch - e.regardY * k));
+    j.yaw = m.yaw + this.regardMoto;
+    j.pos.copy(m.pos);
+    j.vel.set(-Math.sin(m.yaw) * m.vitesse, 0, -Math.cos(m.yaw) * m.vitesse);
+    j.vitesse = Math.abs(m.vitesse);
+    j.vy = 0;
+    reglerMoto(Math.abs(m.vitesse) / 17 + Math.max(0, e.deplY) * 0.15);
+    // le moteur s'entend de loin
+    if (this.temps > this.prochainBruitMoto) {
+      this.prochainBruitMoto = this.temps + 0.6;
+      this.bruit(m.pos, 18 + Math.abs(m.vitesse) * 1.5);
+    }
+  }
+
+  // ---------------- appels de soutien ----------------
+
+  appelerSoutien(t: TypeSoutien) {
+    if (this.fin || !this.joueur.vivant) return;
+    const def = SOUTIENS.find((x) => x.id === t)!;
+    if (this.temps < this.soutienPret[t]) {
+      this.notifier(`${def.nom} : disponible dans ${Math.ceil(this.soutienPret[t] - this.temps)} s`);
+      return;
+    }
+    const ok = t === 'missiles' ? this.frappeMissiles() : t === 'largage' ? this.largage() : this.renforts();
+    if (ok) {
+      this.soutienPret[t] = this.temps + def.recharge;
+      sonAppelSoutien();
+    }
+  }
+
+  private frappeMissiles(): boolean {
+    const o = this.camera.position;
+    const dir = tmp2.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    const hit = this.monde.rayon(o.x, o.y, o.z, dir.x, dir.y, dir.z, 180);
+    if (!hit) {
+      this.notifier('Visez le sol ou un bâtiment pour guider la frappe');
+      return false;
+    }
+    const cible = new Vector3(o.x + dir.x * hit.t, o.y + dir.y * hit.t, o.z + dir.z * hit.t);
+    if (hit.ny < 0.5) cible.addScaledVector(new Vector3(hit.nx, 0, hit.nz), 0.6);
+    cible.y = Math.max(0, cible.y);
+    if (this.monde.rayon(cible.x, cible.y + 0.3, cible.z, 0, 1, 0, 60)) {
+      this.notifier('Cible à couvert : visez une zone à ciel ouvert');
+      return false;
+    }
+    const R = 7.5;
+    if (cible.distanceTo(this.joueur.pos) < 13) {
+      this.notifier('Trop près de vous : visez à plus de 13 m');
+      return false;
+    }
+    if (this.agents.some((a) => a.vivant && a.camp === 'allie' && a.pos.distanceTo(cible) < R + 3)) {
+      this.radio('QG', 'Frappe refusée : vos soldats sont trop près de la cible.', undefined, 3.5);
+      return false;
+    }
+    if (this.agents.some((a) => a.vivant && !a.parti && a.camp === 'civil' && a.pos.distanceTo(cible) < R * 2)) {
+      this.radio('QG', 'Frappe refusée : des civils sont à proximité de la cible. Protégez la population.', undefined, 4);
+      return false;
+    }
+    this.radio('QG', 'Frappe de missiles confirmée. Impact dans 4 secondes, restez à couvert !', undefined, 3.5);
+    const marque = new CibleFrappe(cible, R);
+    this.scene.add(marque.groupe);
+    let t = 0;
+    const lances: boolean[] = [false, false, false];
+    const missiles: (Missile | null)[] = [null, null, null];
+    let impacts = 0;
+    this.animes.push({
+      objet: marque.groupe,
+      maj: (dt) => {
+        t += dt;
+        marque.maj(dt);
+        for (let i = 0; i < 3; i++) {
+          const depart = 2.9 + i * 0.35;
+          if (!lances[i] && t >= depart) {
+            lances[i] = true;
+            const p = cible.clone().add(new Vector3((Math.random() - 0.5) * 5, 0, (Math.random() - 0.5) * 5));
+            const m = new Missile(p, 1.1);
+            missiles[i] = m;
+            this.scene.add(m.groupe);
+            sonSifflement(this.spatial(p));
+          }
+          const m = missiles[i];
+          if (m && m.maj(dt)) {
+            this.scene.remove(m.groupe);
+            missiles[i] = null;
+            impacts++;
+            this.exploser(m.cible, 230, R, true);
+          }
+        }
+        if (impacts >= 3) {
+          this.scene.remove(marque.groupe);
+          return false;
+        }
+        return true;
+      },
+    });
+    return true;
+  }
+
+  private largage(): boolean {
+    const j = this.joueur;
+    const points = this.pointsDegages((x, z) => {
+      const d = Math.hypot(x - j.pos.x, z - j.pos.z);
+      return d > 6 && d < 18;
+    }, 1);
+    let p = points.sort((a, b) => a.distanceTo(j.pos) - b.distanceTo(j.pos))[Math.floor(Math.random() * Math.min(4, points.length))];
+    if (!p) {
+      if (this.monde.rayon(j.pos.x, j.pos.y + 1, j.pos.z, 0, 1, 0, 40)) {
+        this.notifier('Sortez à découvert pour recevoir le largage');
+        return false;
+      }
+      p = new Vector3(j.pos.x - Math.sin(j.yaw) * 3, j.pos.y, j.pos.z - Math.cos(j.yaw) * 3);
+    }
+    this.radio('QG', 'Avion de transport en approche. Largage de ravitaillement près de votre position.', undefined, 4);
+    const avion = creerAvionCargo();
+    const a = Math.random() * Math.PI * 2;
+    const d = new Vector3(Math.cos(a), 0, Math.sin(a));
+    const alt = 62;
+    const debut = p.clone().addScaledVector(d, -260).setY(alt);
+    const fin = p.clone().addScaledVector(d, 260).setY(alt + 15);
+    avion.position.copy(debut);
+    avion.lookAt(fin);
+    avion.rotateY(Math.PI); // l'avant de l'avion est vers -z
+    this.scene.add(avion);
+    sonAvion(7.5);
+    let t = 0;
+    let lache = false;
+    const duree = 520 / 72;
+    this.animes.push({
+      objet: avion,
+      maj: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / duree);
+        avion.position.lerpVectors(debut, fin, k);
+        if (!lache && k >= 0.5) {
+          lache = true;
+          const sol = this.monde.hauteurSol(p.x, p.z, p.y + 0.5);
+          const caisse = new CaisseParachute(new Vector3(p.x, alt - 4, p.z), sol);
+          this.scene.add(caisse.groupe);
+          const l = { caisse, pos: new Vector3(p.x, sol, p.z), pris: false };
+          this.largages.push(l);
+          this.ajouterInteraction({
+            pos: new Vector3(p.x, sol + 0.6, p.z),
+            rayon: 2.2,
+            libelle: 'Ravitaillement (soins, munitions, grenades)',
+            actif: () => caisse.posee && !l.pris,
+            action: () => {
+              l.pris = true;
+              for (const a of this.armes) {
+                a.reserve = Math.max(a.reserve, Math.round(a.def.reserve * 1.5));
+                const n = Math.min(a.def.chargeur - a.chargeur, a.reserve);
+                a.chargeur += n;
+                a.reserve -= n;
+              }
+              this.grenades = Math.max(this.grenades, 4);
+              this.joueur.vie = this.joueur.vieMax;
+              for (const al of this.agents) if (al.camp === 'allie' && al.vivant && !al.aTerre) al.vie = al.vieMax;
+              sonRamasser();
+              this.notifier('Ravitaillé : vie, munitions et grenades au maximum', 3);
+              setTimeout(() => this.scene.remove(caisse.groupe), 600);
+            },
+          });
+        }
+        if (k >= 1) {
+          this.scene.remove(avion);
+          return false;
+        }
+        return true;
+      },
+    });
+    return true;
+  }
+
+  private renforts(): boolean {
+    const allies = this.agents.filter((a) => a.camp === 'allie' && a.vivant).length;
+    if (allies >= 4) {
+      this.notifier('Votre groupe est déjà au complet (4 soldats)');
+      return false;
+    }
+    const j = this.joueur;
+    let points = this.pointsDegages((x, z) => {
+      const d = Math.hypot(x - j.pos.x, z - j.pos.z);
+      return d > 18 && d < 40;
+    }, 0.5);
+    if (!points.length) points = this.pointsDegages((x, z) => Math.hypot(x - j.pos.x, z - j.pos.z) < 18, 0.5);
+    if (!points.length) {
+      this.notifier('Aucun accès pour les renforts ici');
+      return false;
+    }
+    // de préférence derrière le joueur, hors de vue des ennemis
+    const arriere = new Vector3(Math.sin(j.yaw), 0, Math.cos(j.yaw));
+    points.sort((a, b) => b.clone().sub(j.pos).dot(arriere) - a.clone().sub(j.pos).dot(arriere));
+    const p = points[0];
+    const NOMS = ['Sgt Kaboré', 'Cpl Sanou', 'Sdt Ilboudo', 'Cpl Yaméogo', 'Sdt Bationo', 'Cpl Somé', 'Sdt Ouattara'];
+    const pris = new Set(this.agents.map((a) => a.nom));
+    const libres = NOMS.filter((n) => !pris.has(n));
+    const n = Math.min(2, 4 - allies);
+    for (let i = 0; i < n; i++) {
+      const variante: VariantePersonnage = i === 0 ? 'soldat_h1' : 'soldat_h3';
+      const a = new Agent({
+        type: 'allie',
+        camp: 'allie',
+        style: styleSoldat('bf', this.o.armurerie.tenue, PEAUX[(i * 2 + 3) % PEAUX.length], i === 1 && Math.random() < 0.4 ? 'lourde' : 'fusil', false, variante),
+        nom: libres[i] ?? `Renfort ${i + 1}`,
+        vie: 110,
+        pos: { x: p.x + i * 1.2, y: p.y, z: p.z + i * 0.8 },
+        yaw: j.yaw,
+        degats: 22,
+        precision: 0.45,
+        cadence: 6,
+        index: allies + i,
+      });
+      a.ordre = this.ordreActuel;
+      this.ajouterAgent(a);
+    }
+    this.radio('QG', 'Deux soldats de la base arrivent en renfort sur votre position.', undefined, 4);
+    return true;
+  }
+
+  // ---------------- carte complète ----------------
+
+  /** Le niveau entier, vu du dessus, avec ce qui est connu. */
+  elementsCarte(): { limites: { x0: number; z0: number; x1: number; z1: number }; murs: { x0: number; z0: number; x1: number; z1: number; couvert: boolean }[]; routes: { x0: number; z0: number; x1: number; z1: number }[]; elements: ElementCarte[] } {
+    const l = this.mission.limites;
+    const j = this.joueur;
+    const murs = this.monde
+      .boitesDans(l.x0, l.z0, l.x1, l.z1)
+      .filter((b) => b.y0 < 1.2 && b.y1 > 1.0 && (b.genre === 'mur' || b.genre === 'couvert'))
+      .map((b) => ({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, couvert: b.genre === 'couvert' }));
+    const el: ElementCarte[] = [];
+    if (this.marqueurPos) el.push({ type: 'objectif', x: this.marqueurPos.x, z: this.marqueurPos.z });
+    for (const a of this.agents) {
+      if (!a.vivant || a.parti) continue;
+      if (a.camp === 'allie') el.push({ type: 'allie', x: a.pos.x, z: a.pos.z });
+      else if (a.camp === 'civil') el.push({ type: a.type === 'otage' ? 'otage' : 'civil', x: a.pos.x, z: a.pos.z });
+      else if (!a.rendu && (a.revele > this.temps || a.repere > this.temps)) el.push({ type: 'ennemi', x: a.pos.x, z: a.pos.z });
+    }
+    for (const c of this.coffres) if (!c.c.ouvert) el.push({ type: 'coffre', x: c.pos.x, z: c.pos.z, rarete: c.c.rarete });
+    for (const m of this.caissesMunitions) el.push({ type: 'munitions', x: m.x, z: m.z });
+    for (const ls of this.largages) if (!ls.pris) el.push({ type: 'largage', x: ls.pos.x, z: ls.pos.z });
+    for (const m of this.motos) if (m !== this.moto) el.push({ type: 'moto', x: m.pos.x, z: m.pos.z, yaw: m.yaw });
+    for (const a of this.armesSol) if (a.vivant) el.push({ type: 'arme', x: a.pos.x, z: a.pos.z });
+    el.push({ type: 'joueur', x: j.pos.x, z: j.pos.z, yaw: j.yaw });
+    return { limites: l, murs, routes: this.constructeur.routes, elements: el };
+  }
+
+  /** Arrête le temps sans ouvrir le menu pause (carte complète ouverte). */
+  figer(v: boolean) {
+    if (v) {
+      this.controles.relacher();
+      if (this.moto) reglerMoto(0);
+    } else this.dernier = performance.now();
+    this.fige = v;
+  }
+  private fige = false;
+
   // ---------------- outils de test (mode débogage) ----------------
 
   debugTeleporter(x: number, y: number, z: number) {
@@ -1621,7 +2342,7 @@ export class Moteur {
   }
   /** Pose un personnage immobile (revue des tenues et des allures). */
   debugPersonnage(variante: VariantePersonnage, x: number, z: number, yaw: number, tenue = this.o.armurerie.tenue, pose: PoseHumain = 'normal') {
-    const style = variante.startsWith('soldat') ? styleSoldat('bf', tenue, PEAUX[0], 'fusil', false, variante) : variante.startsWith('ennemi') ? { ...styleEnnemi('fantassin', Math.random), variante } : { ...styleCivil(Math.random), variante };
+    const style = variante.startsWith('soldat') ? styleSoldat('bf', tenue, PEAUX[0], 'fusil', false, variante) : variante === 'ennemi_corrompu' ? styleEnnemi('corrompu', Math.random) : variante.startsWith('ennemi') ? { ...styleEnnemi(variante === 'ennemi_chef' ? 'chef' : 'fantassin', Math.random), variante } : { ...styleCivil(Math.random), variante };
     const h = creerHumain(style);
     h.racine.position.set(x, this.monde.hauteurSol(x, z, 3), z);
     h.racine.rotation.y = yaw;

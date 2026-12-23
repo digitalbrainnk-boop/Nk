@@ -1,5 +1,6 @@
-// Catalogue de l'armurerie. Tout se débloque avec l'XP gagnée en jouant :
-// aucun achat, aucun argent réel. Les noms et modèles sont inventés.
+// Catalogue de l'armurerie. Tout se débloque avec l'XP gagnée en jouant, ou
+// plus tôt avec l'argent du jeu (gagné en mission et dans les coffres).
+// Aucun argent réel. Les noms et modèles sont inventés.
 
 export type CategorieArme = 'pistolet' | 'fusil-assaut' | 'fusil-pompe' | 'sniper' | 'mitrailleuse' | 'lance-roquettes';
 export type Emplacement = 'principale' | 'secondaire';
@@ -63,9 +64,32 @@ export const TENUES: Equipement[] = [
 
 export const MAX_ACCESSOIRES = 2;
 
-export function estDebloque(objet: { xpRequise: number }, xp: number): boolean {
-  return xp >= objet.xpRequise;
+/** Débloqué par l'XP, ou acheté avec l'argent du jeu. */
+export function estDebloque(objet: { id?: string; xpRequise: number }, xp: number, achats: readonly string[] = []): boolean {
+  return xp >= objet.xpRequise || (!!objet.id && achats.includes(objet.id));
 }
+
+/** Objets réservés à un grade : ils ne s'achètent pas. */
+const NON_ACHETABLES = new Set(['tenue-honneur']);
+
+/** Prix en argent du jeu pour débloquer un objet avant d'avoir l'XP (null : pas à vendre). */
+export function prixArgent(objet: { id: string; xpRequise: number }): number | null {
+  if (objet.xpRequise <= 0 || NON_ACHETABLES.has(objet.id)) return null;
+  return Math.round((objet.xpRequise * 1.5) / 50) * 50 + 100;
+}
+
+/** Améliorations d'arme payées en diamants : coût du niveau suivant (1 à 3). */
+export const COUT_AMELIORATION = [3, 6, 10] as const;
+export const NIVEAU_MAX_AMELIORATION = 3;
+
+/** Effet d'un niveau d'amélioration : dégâts, chargeur, rechargement. */
+export function effetAmelioration(niveau: number): { degats: number; chargeur: number; rechargement: number } {
+  const n = Math.max(0, Math.min(NIVEAU_MAX_AMELIORATION, niveau));
+  return { degats: 1 + 0.08 * n, chargeur: 1 + 0.1 * n, rechargement: 1 - 0.08 * n };
+}
+
+/** Promotion express : diamants pour passer au grade suivant. */
+export const COUT_PROMOTION = 12;
 
 export function arme(id: string): Arme | undefined {
   return ARMES.find((a) => a.id === id);

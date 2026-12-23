@@ -1,6 +1,6 @@
 // Caractéristiques de combat des armes de l'armurerie (valeurs réelles
 // utilisées par le moteur) et effets des accessoires.
-import { arme as trouverArme, type Arme, type CategorieArme } from '../armes';
+import { arme as trouverArme, effetAmelioration, type Arme, type CategorieArme } from '../armes';
 
 export interface ArmeCombat {
   id: string;
@@ -40,7 +40,8 @@ const BASE: Record<CategorieArme, Omit<ArmeCombat, 'id' | 'nom' | 'categorie' | 
   'lance-roquettes': { degats: 260, plombs: 1, cadence: 0.4, dispersion: 1.5, dispersionVisee: 0.4, recul: 0.09, portee: 150, fovVisee: 45, explosion: 5.5, bruit: 70, multiplicateurTete: 1, chargeursReserve: 5 },
 };
 
-export function armeCombat(id: string, accessoires: string[] = []): ArmeCombat {
+export function armeCombat(id: string, accessoires: string[] = [], niveau = 0): ArmeCombat {
+  const am = effetAmelioration(niveau);
   const a: Arme = trouverArme(id) ?? trouverArme('fa-harmattan')!;
   const b = BASE[a.categorie];
   let chargeur = a.chargeur;
@@ -59,11 +60,12 @@ export function armeCombat(id: string, accessoires: string[] = []): ArmeCombat {
     dispersionVisee *= 0.8;
   }
   if (accessoires.includes('acc-silencieux') && a.categorie !== 'lance-roquettes' && a.categorie !== 'fusil-pompe') bruit = 14;
+  if (a.categorie !== 'lance-roquettes') chargeur = Math.round(chargeur * am.chargeur);
   return {
     id: a.id,
-    nom: a.nom,
+    nom: niveau > 0 ? `${a.nom} +${niveau}` : a.nom,
     categorie: a.categorie,
-    degats: b.degats,
+    degats: b.degats * am.degats,
     plombs: b.plombs,
     cadence: b.cadence,
     dispersion,
@@ -72,7 +74,7 @@ export function armeCombat(id: string, accessoires: string[] = []): ArmeCombat {
     portee: b.portee,
     chargeur,
     reserve: chargeur * b.chargeursReserve,
-    rechargement: a.rechargementSecondes,
+    rechargement: a.rechargementSecondes * am.rechargement,
     fovVisee,
     explosion: b.explosion,
     bruit,

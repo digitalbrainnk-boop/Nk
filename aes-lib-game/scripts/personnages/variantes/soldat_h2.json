@@ -28,7 +28,7 @@
   "shoes": "combat_boots",
   "accessories": [
    "tactical_vest",
-   "beret",
+   "helmet",
    "sunglasses",
    "neck_scarf",
    "sport_gloves"
@@ -49,10 +49,6 @@
     "color": "#808080",
     "color2": "#ffffff"
    },
-   "beret": {
-    "pattern": "solid",
-    "color": "#9a1a1c"
-   },
    "sunglasses": {
     "pattern": "solid",
     "color": "#141414"
@@ -63,7 +59,11 @@
    },
    "neck_scarf": {
     "pattern": "solid",
-    "color": "#4f5a34"
+    "color": "#6e5a40"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#9c8a66"
    }
   },
   "outfit": "none"

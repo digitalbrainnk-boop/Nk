@@ -2,6 +2,7 @@
 // et clavier + souris sur ordinateur. Les touches sont lues par position
 // physique (ZQSD sur clavier AZERTY = WASD sur QWERTY).
 import type { Ordre } from './types';
+import { deltaEcran, pointDans, pointEcran } from '../../interface/orientation';
 
 export interface Entrees {
   /** Déplacement : x = pas de côté (droite +), y = avancer (+). Entre -1 et 1. */
@@ -21,12 +22,14 @@ export interface Entrees {
   changerArme: boolean;
   pause: boolean;
   ordre: Ordre | null;
+  /** Appel de soutien demandé (touches 7, 8, 9 ou menu SOUTIEN). */
+  soutien: 'missiles' | 'largage' | 'renforts' | null;
   /** Le dernier geste venait de la souris / du clavier (aide affichée). */
   clavier: boolean;
 }
 
 export function entreesVides(): Entrees {
-  return { deplX: 0, deplY: 0, regardX: 0, regardY: 0, tir: false, visee: false, sprint: false, accroupir: false, recharger: false, grenade: false, competence: false, interagir: false, changerArme: false, pause: false, ordre: null, clavier: false };
+  return { deplX: 0, deplY: 0, regardX: 0, regardY: 0, tir: false, visee: false, sprint: false, accroupir: false, recharger: false, grenade: false, competence: false, interagir: false, changerArme: false, pause: false, ordre: null, soutien: null, clavier: false };
 }
 
 export class Controles {
@@ -58,8 +61,9 @@ export class Controles {
     on(window, 'keyup', (e: KeyboardEvent) => this.cle(e, false));
     on(document, 'mousemove', (e: MouseEvent) => {
       if (document.pointerLockElement === this.canvas) {
-        this.e.regardX += e.movementX * 0.9;
-        this.e.regardY += e.movementY * 0.9;
+        const d = deltaEcran(e.movementX, e.movementY);
+        this.e.regardX += d.x * 0.9;
+        this.e.regardY += d.y * 0.9;
       }
     });
     on(document, 'mousedown', (e: MouseEvent) => {
@@ -85,32 +89,34 @@ export class Controles {
       return;
     }
     this.e.clavier = false;
-    const r = this.zone.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    if (x < r.width * 0.42 && !this.joystick) {
-      this.joystick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+    const local = pointDans(e.clientX, e.clientY, this.zone);
+    const p = pointEcran(e.clientX, e.clientY);
+    if (local.x < local.l * 0.42 && !this.joystick) {
+      this.joystick = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
       this.majJoystick();
     } else if (!this.regard) {
-      this.regard = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      this.regard = { id: e.pointerId, x: p.x, y: p.y };
     }
   }
 
   private bouge(e: PointerEvent) {
+    // coordonnées dans le repère de l'interface (qui peut être tournée en paysage)
+    const p = pointEcran(e.clientX, e.clientY);
     if (this.joystick && e.pointerId === this.joystick.id) {
-      this.joystick.x = e.clientX;
-      this.joystick.y = e.clientY;
+      this.joystick.x = p.x;
+      this.joystick.y = p.y;
       this.majJoystick();
     } else if (this.regard && e.pointerId === this.regard.id) {
-      this.e.regardX += (e.clientX - this.regard.x) * 1.4;
-      this.e.regardY += (e.clientY - this.regard.y) * 1.4;
-      this.regard.x = e.clientX;
-      this.regard.y = e.clientY;
+      this.e.regardX += (p.x - this.regard.x) * 1.4;
+      this.e.regardY += (p.y - this.regard.y) * 1.4;
+      this.regard.x = p.x;
+      this.regard.y = p.y;
     } else if (this.tirTactile && e.pointerId === this.tirTactile.id) {
       // glisser le doigt sur « Tir » fait aussi tourner la vue
-      this.e.regardX += (e.clientX - this.tirTactile.x) * 1.4;
-      this.e.regardY += (e.clientY - this.tirTactile.y) * 1.4;
-      this.tirTactile.x = e.clientX;
-      this.tirTactile.y = e.clientY;
+      this.e.regardX += (p.x - this.tirTactile.x) * 1.4;
+      this.e.regardY += (p.y - this.tirTactile.y) * 1.4;
+      this.tirTactile.x = p.x;
+      this.tirTactile.y = p.y;
     }
   }
 
@@ -158,7 +164,7 @@ export class Controles {
     const c = e.code;
     if (enfonce) this.touches.add(c);
     else this.touches.delete(c);
-    const gere = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'KeyC', 'ControlLeft', 'KeyR', 'KeyG', 'KeyQ', 'KeyE', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Escape', 'KeyP', 'Tab'];
+    const gere = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'KeyC', 'ControlLeft', 'KeyR', 'KeyG', 'KeyQ', 'KeyE', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit7', 'Digit8', 'Digit9', 'KeyV', 'KeyM', 'Escape', 'KeyP', 'Tab'];
     if (gere.includes(c)) {
       e.preventDefault();
       this.e.clavier = true;
@@ -205,6 +211,21 @@ export class Controles {
       case 'Digit5':
         this.e.ordre = 'attaquer';
         break;
+      case 'Digit7':
+        this.e.soutien = 'missiles';
+        break;
+      case 'Digit8':
+        this.e.soutien = 'largage';
+        break;
+      case 'Digit9':
+        this.e.soutien = 'renforts';
+        break;
+      case 'KeyV':
+        this.surRaccourci?.('soutien');
+        break;
+      case 'KeyM':
+        this.surRaccourci?.('carte');
+        break;
       case 'Escape':
       case 'KeyP':
         this.e.pause = true;
@@ -214,7 +235,8 @@ export class Controles {
 
   // --- boutons tactiles (appelés par l'interface) ---
   tirDebut(e: PointerEvent) {
-    this.tirTactile = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    const p = pointEcran(e.clientX, e.clientY);
+    this.tirTactile = { id: e.pointerId, x: p.x, y: p.y };
     this.e.tir = true;
     this.e.clavier = false;
   }
@@ -230,6 +252,11 @@ export class Controles {
   donnerOrdre(o: Ordre) {
     this.e.ordre = o;
   }
+  appelerSoutien(t: 'missiles' | 'largage' | 'renforts') {
+    this.e.soutien = t;
+  }
+  /** Touches V (menu soutien) et M (carte complète), gérées par l'interface. */
+  surRaccourci?: (r: 'soutien' | 'carte') => void;
 
   /** Lit les entrées de l'image et remet à zéro les appuis ponctuels. */
   lire(): Entrees {
@@ -239,6 +266,7 @@ export class Controles {
     this.e.regardX = this.e.regardY = 0;
     this.e.accroupir = this.e.recharger = this.e.grenade = this.e.competence = this.e.interagir = this.e.changerArme = this.e.pause = false;
     this.e.ordre = null;
+    this.e.soutien = null;
     return copie;
   }
 

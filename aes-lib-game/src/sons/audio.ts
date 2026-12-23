@@ -15,9 +15,9 @@ export function contexteAudio(): AudioContext | null {
   return ctx;
 }
 
-export function reglerSons(r: { volumeEffets: number; volumeMusique: number; vibrations: boolean }) {
-  volumeEffets = r.volumeEffets;
-  volumeMusique = r.volumeMusique;
+export function reglerSons(r: { volumeEffets: number; volumeMusique: number; vibrations: boolean; muet?: boolean }) {
+  volumeEffets = r.muet ? 0 : r.volumeEffets;
+  volumeMusique = r.muet ? 0 : r.volumeMusique;
   vibrationsActives = r.vibrations;
 }
 export const volumeMusiqueActuel = () => volumeMusique;

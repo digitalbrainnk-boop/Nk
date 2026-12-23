@@ -1,0 +1,65 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ennemi_corrompu",
+  "detail": "low",
+  "rig": "game_lite",
+  "teeth": "none",
+  "tongue": false,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "eyes": "darkbrown",
+  "underwear": true,
+  "seed": 91,
+  "gender": 1,
+  "ageYears": 34,
+  "muscle": 0.68,
+  "weight": 0.56,
+  "height": 0.45,
+  "skin": "young_african_male",
+  "hair": "buzz",
+  "hairColor": "#141210",
+  "facialHair": "stubble",
+  "beardColor": "#141210",
+  "top": "fatigue_shirt",
+  "bottom": "fatigue_pants",
+  "shoes": "combat_boots",
+  "accessories": [
+   "tactical_vest",
+   "helmet",
+   "sunglasses",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "fatigue_shirt": {
+    "pattern": "camo",
+    "color": "#5f6446",
+    "color2": "#2f3324"
+   },
+   "fatigue_pants": {
+    "pattern": "camo",
+    "color": "#5f6446",
+    "color2": "#2f3324"
+   },
+   "tactical_vest": {
+    "pattern": "solid",
+    "color": "#3c3a2e"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#4b4a3c"
+   },
+   "sunglasses": {
+    "pattern": "solid",
+    "color": "#141414"
+   },
+   "utility_belt": {
+    "pattern": "khaki",
+    "color": "#4a4434"
+   }
+  },
+  "outfit": "none"
+ }
+}

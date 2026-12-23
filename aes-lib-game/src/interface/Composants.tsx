@@ -6,6 +6,7 @@ import { sonClic } from '../sons/audio';
 export function Ecran({ titre, parent = 'menu', actions, children }: { titre: string; parent?: string; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.getElementById('racine')?.scrollTo?.(0, 0);
   }, [titre]);
   return (
     <div className="ecran">
@@ -174,4 +175,35 @@ export function lireFichierTexte(f: File): Promise<string> {
     r.onerror = () => ko(r.error);
     r.readAsText(f);
   });
+}
+
+/** Écran plein cadre sur l'image d'accueil assombrie (Jouer, Boutique, Classement…). */
+export function EcranCod({ titre, parent = 'menu', droite, children }: { titre: string; parent?: string; droite?: ReactNode; children: ReactNode }) {
+  useEffect(() => {
+    document.getElementById('racine')?.scrollTo?.(0, 0);
+  }, [titre]);
+  return (
+    <div
+      className="ecran-cod"
+      style={{
+        backgroundImage: 'linear-gradient(90deg, rgba(5,7,9,0.95) 0%, rgba(5,7,9,0.8) 60%, rgba(5,7,9,0.92) 100%), url(./assets/menu/accueil-petit.webp)',
+      }}
+    >
+      <header className="cod-entete">
+        <button
+          className="bouton icone"
+          aria-label="Retour"
+          onClick={() => {
+            sonClic();
+            retour(parent);
+          }}
+        >
+          <IconeRetour width={22} height={22} />
+        </button>
+        <h1>{titre}</h1>
+        {droite}
+      </header>
+      <main className="cod-corps">{children}</main>
+    </div>
+  );
 }

@@ -124,6 +124,9 @@ export function missionAeroport(): DefinitionMission {
       if (Math.abs(x + 20) < 9 || Math.abs(x - 38) < 9 || Math.abs(x + 72) < 7) continue;
       c.maison(x - 5, 70, x + 5, 78, { portes: [{ cote: 's', pos: 0.5 }] });
     }
+    // troupeaux près du quartier et moto de service près du départ
+    c.zonesAnimaux.push({ x: -50, z: 65, r: 5, especes: ['vache', 'vache', 'mouton', 'mouton'] }, { x: 60, z: 65, r: 5, especes: ['chevre', 'chevre', 'poule', 'ane'] });
+    c.placesMotos.push({ x: -26.5, z: 19, yaw: Math.PI / 2 });
     c.horizon(150);
     return { depart: { x: -30, y: 0, z: 16 }, yaw: Math.PI };
   }

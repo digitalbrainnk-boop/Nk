@@ -25,6 +25,8 @@ const BIBLIOTHEQUES = [
   { nom: 'meshoptimizer (Arseny Kapoulkine)', licence: 'MIT', role: 'allègement des personnages pour téléphone' },
   { nom: 'Photos de terrain du Burkina Faso (fournies par l’auteur du jeu)', licence: 'avec autorisation', role: 'sol de latérite, gravillons et goudron' },
   { nom: 'Capacitor', licence: 'MIT', role: 'application Android (APK)' },
+  { nom: '@capacitor/app', licence: 'MIT', role: 'bouton « Fermer le jeu » de l’APK' },
+  { nom: 'Police Teko (Indian Type Foundry), via @fontsource/teko', licence: 'SIL OFL 1.1', role: 'titres et boutons du menu' },
   { nom: 'TypeScript', licence: 'Apache 2.0', role: 'langage' },
 ];
 
@@ -51,6 +53,14 @@ export function EcranCredits() {
         <p className="petit">
           Conception, programmation, illustrations des soldats, emblème, icônes, musique et effets sonores : créations originales réalisées pour ce jeu. La musique
           (djembé, balafon, kora) et les sons sont générés en direct par le téléphone : aucun enregistrement externe.
+        </p>
+        <p className="petit">
+          Image du menu principal fournie par le créateur du jeu. Motos, animaux domestiques, portails peints, coffres, avion de transport et missiles : modèles
+          originaux construits pour ce jeu (aucun véhicule ou appareil réel reproduit).
+        </p>
+        <p className="petit texte-2">
+          Le capitaine Ibrahim Traoré peut être choisi comme commandant à la radio : c’est une fiction, sans image ni voix de lui ; il ne donne que des consignes
+          générales de prudence et de protection des civils.
         </p>
       </Section>
 

@@ -2,7 +2,8 @@
 // radio sous-titrée et boutons tactiles (déplaçables dans les Réglages).
 // Les éléments qui bougent à chaque image (réticule, marqueur, mini-carte,
 // joystick) sont mis à jour directement par le moteur, sans React.
-import { useEffect, useRef, type CSSProperties, type PointerEvent as PE, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode } from 'react';
+import { CarteComplete } from './CarteComplete';
 import type { Reglages } from '../comptes/sauvegarde';
 import type { Ordre } from './moteur/types';
 import type { EtatHUD, Moteur } from './moteur/moteur';
@@ -65,6 +66,27 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
   const direction = useRef<HTMLDivElement>(null);
   const joyBase = useRef<HTMLDivElement>(null);
   const joyBouton = useRef<HTMLDivElement>(null);
+  const [carte, setCarte] = useState(false);
+  const [menuSoutien, setMenuSoutien] = useState(false);
+
+  // touches M (carte) et V (menu soutien)
+  useEffect(() => {
+    if (!moteur) return;
+    moteur.controles.surRaccourci = (r) => {
+      if (r === 'carte') setCarte((v) => !v);
+      else setMenuSoutien((v) => !v);
+    };
+    return () => {
+      moteur.controles.surRaccourci = undefined;
+    };
+  }, [moteur]);
+  // la mission se termine : on ferme la carte et le menu
+  useEffect(() => {
+    if (etat?.fin) {
+      setCarte(false);
+      setMenuSoutien(false);
+    }
+  }, [etat?.fin]);
 
   useEffect(() => {
     if (!moteur) return;
@@ -102,6 +124,8 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
   const e = etat;
   const clavier = !!e?.clavier;
   const vie = e ? e.vie / e.vieMax : 1;
+  const aMoto = !!e?.moto;
+  const soutienPret = !!e?.soutiens.some((x) => x.pret >= 1);
 
   return (
     <div className={`hud ${clavier ? 'clavier' : ''} ${e?.ralenti ? 'ralenti' : ''}`}>
@@ -159,6 +183,11 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
           {debug && e ? <span> · {e.ips} i/s</span> : null}
         </div>
         <div className="titre">{e?.objectif}</div>
+        {e && e.coffres.total > 0 ? (
+          <div className="coffres-hud">
+            Coffres {e.coffres.ouverts}/{e.coffres.total}
+          </div>
+        ) : null}
         {e?.detail ? <div className="detail">{e.detail}</div> : null}
         {e?.barre ? (
           <div className="barre-cible">
@@ -172,7 +201,54 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
 
       {/* haut droite : mini-carte, pause, ordres */}
       <div className="hud-droite">
-        <canvas ref={minicarte} width={132} height={132} className="minicarte" aria-label="Mini-carte" />
+        <button
+          type="button"
+          className="minicarte-bouton"
+          aria-label="Ouvrir la carte complète"
+          onPointerDown={(ev) => {
+            stop(ev);
+            setCarte(true);
+          }}
+        >
+          <canvas ref={minicarte} width={132} height={132} className="minicarte" />
+          <span className="minicarte-agrandir">{clavier ? 'M · ' : ''}Carte</span>
+        </button>
+        <button
+          type="button"
+          className={`bt-soutien ${soutienPret ? 'pret' : ''} ${menuSoutien ? 'ouvert' : ''}`}
+          aria-label="Appels de soutien"
+          aria-expanded={menuSoutien}
+          onPointerDown={(ev) => {
+            stop(ev);
+            setMenuSoutien((v) => !v);
+          }}
+        >
+          {clavier ? 'V · ' : ''}Soutien
+        </button>
+        {menuSoutien && e ? (
+          <div className="menu-soutien" role="menu" aria-label="Choisir un soutien">
+            {e.soutiens.map((x, i) => (
+              <button
+                key={x.id}
+                type="button"
+                role="menuitem"
+                className={x.pret >= 1 ? 'pret' : ''}
+                style={{ ['--pret' as string]: `${x.pret * 100}%` }}
+                onPointerDown={(ev) => {
+                  stop(ev);
+                  moteur?.controles.appelerSoutien(x.id);
+                  if (x.pret >= 1) setMenuSoutien(false);
+                }}
+              >
+                <span className="nom">
+                  {clavier ? `${i + 7} · ` : ''}
+                  {x.nom}
+                </span>
+                <span className="etat">{x.pret >= 1 ? 'Prêt' : `${x.restant} s`}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         <button
           type="button"
           className="bt-pause"
@@ -212,10 +288,40 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
         </div>
       ) : null}
 
+      {/* alertes : munitions, notification, compteur de la moto */}
+      {e?.alerteMunitions ? (
+        <div className={`hud-alerte-munitions ${e.alerteMunitions}`} role="status">
+          {e.alerteMunitions === 'plus'
+            ? 'Plus de munitions : caisse verte « Munitions », largage ou arme ennemie'
+            : e.alerteMunitions === 'recharger'
+              ? 'Rechargement…'
+              : `Chargeur presque vide · ${clavier ? 'R' : 'Rech.'} pour recharger`}
+        </div>
+      ) : null}
+      {e?.recharge !== null && e?.recharge !== undefined && !aMoto ? (
+        <div className="hud-recharge-centre" aria-hidden="true">
+          <span>Rechargement</span>
+          <div>
+            <div style={{ width: `${e.recharge * 100}%` }} />
+          </div>
+        </div>
+      ) : null}
+      {e?.notification ? (
+        <div className="hud-notification" role="status">
+          {e.notification}
+        </div>
+      ) : null}
+      {e?.moto ? (
+        <div className="hud-moto" aria-label={`Vitesse : ${e.moto.kmh} kilomètres par heure`}>
+          <strong>{e.moto.kmh}</strong>
+          <small>km/h</small>
+        </div>
+      ) : null}
+
       {/* bas : arme et munitions (toucher = changer d'arme) */}
       <button
         type="button"
-        className="hud-arme"
+        className={`hud-arme ${aMoto ? 'cache' : ''} ${e?.alerteMunitions ? `alerte-${e.alerteMunitions}` : ''}`}
         aria-label={`Changer d'arme (actuelle : ${e?.arme ?? ''})`}
         onPointerDown={(ev) => {
           stop(ev);
@@ -243,7 +349,7 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
       </div>
 
       {/* boutons tactiles */}
-      {!clavier ? (
+      {!clavier && !aMoto ? (
         <div className="hud-boutons">
           <BoutonTactile id="tirer" libelle="Tirer" position={d.tirer} taille={t * 1.35} className="tir" onDown={(ev) => moteur?.controles.tirDebut(ev.nativeEvent)} />
           <BoutonTactile id="viser" libelle="Viser" position={d.viser} taille={t} actif={e?.visee} onDown={() => moteur?.controles.basculerVisee()} />
@@ -270,11 +376,15 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
             <span>Comp.</span>
           </BoutonTactile>
         </div>
-      ) : (
+      ) : clavier ? (
         <div className="hud-aide-clavier">
-          Clic : tirer · clic droit : viser · ZQSD/WASD · Maj : courir · C : accroupi · R : recharger · G : grenade · F : compétence · E : action · 1/2 : arme · Échap : pause
+          {aMoto
+            ? 'Z/W : gaz · S : frein · Q/D : direction · souris : regarder · E : descendre · M : carte · Échap : pause'
+            : 'Clic : tirer · clic droit : viser · ZQSD/WASD · Maj : courir · C : accroupi · R : recharger · G : grenade · F : compétence · E : action · 1/2 : arme · V : soutien (7, 8, 9) · M : carte · Échap : pause'}
         </div>
-      )}
+      ) : null}
+
+      {carte && moteur ? <CarteComplete moteur={moteur} fermer={() => setCarte(false)} /> : null}
 
       {/* action contextuelle (libérer, ramasser, hisser le drapeau…) */}
       {e?.interaction ? (

@@ -1,115 +1,159 @@
-import type { ReactNode } from 'react';
+// Menu principal façon jeu de tir mobile : l'image d'accueil fournie par le
+// joueur, avec de vrais boutons posés exactement sur ceux dessinés dans
+// l'image (Jouer, Classement, Paramètres, Aide, Quitter, son), un bandeau
+// joueur (grade, argent, diamants) et une barre d'onglets en bas.
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useJoueur } from './joueur';
 import { naviguer } from './navigation';
-import { Barre, Embleme, Insigne } from './Composants';
-import {
-  IconeArmurerie,
-  IconeBouclier,
-  IconeBriefing,
-  IconeCible,
-  IconeCampagne,
-  IconeCarte,
-  IconeCredits,
-  IconeEscouade,
-  IconeProfil,
-  IconeReglages,
-  IconeSurvie,
-} from './Icones';
-import { avancementGrade, gradePourXp, gradeSuivant } from '../comptes/grades';
-import { paysLiberes, prochaineVillePrincipale, progressionGlobale } from '../campagne/moteur';
-import { sonClic } from '../sons/audio';
-import { Portrait } from '../escouade/Portrait';
-import { soldat } from '../escouade/soldats';
+import { Insigne, Modale } from './Composants';
+import { IconeArmurerie, IconeBoutique, IconeCarte, IconeCredits, IconeDiamant, IconeEscouade, IconeLivre, IconePiece, IconeProfil } from './Icones';
+import { avancementGrade, gradePourXp } from '../comptes/grades';
+import { reglerSons, sonClic } from '../sons/audio';
+import { arreterMusique } from '../sons/musique';
 
-function Tuile({ nom, detail, icone, vers, pastille }: { nom: string; detail: string; icone: ReactNode; vers: string; pastille?: string }) {
+/** Taille de l'image d'accueil (pixels) : les zones des boutons y sont mesurées. */
+const L = 1672;
+const H = 941;
+const zone = (x0: number, y0: number, x1: number, y1: number): CSSProperties => ({
+  left: `${(x0 / L) * 100}%`,
+  top: `${(y0 / H) * 100}%`,
+  width: `${((x1 - x0) / L) * 100}%`,
+  height: `${((y1 - y0) / H) * 100}%`,
+});
+
+const ZONES = {
+  jouer: zone(1287, 497, 1650, 583),
+  classement: zone(1281, 602, 1633, 667),
+  parametres: zone(1281, 677, 1633, 742),
+  aide: zone(1281, 752, 1633, 817),
+  quitter: zone(1281, 827, 1633, 893),
+  son: zone(1566, 18, 1648, 96),
+};
+
+const natif = () => !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+
+function Onglet({ nom, icone, vers }: { nom: string; icone: ReactNode; vers: string }) {
   return (
     <button
-      className="tuile"
+      className="accueil-onglet"
       onClick={() => {
         sonClic();
         naviguer(vers);
       }}
     >
-      {pastille ? <span className="pastille">{pastille}</span> : null}
       {icone}
-      <span>
-        <span className="nom">{nom}</span>
-        <br />
-        <span className="detail">{detail}</span>
-      </span>
+      <span>{nom}</span>
     </button>
   );
 }
 
 export function EcranMenu() {
-  const { compte, sauvegarde } = useJoueur();
+  const { compte, sauvegarde, modifier, deconnexion } = useJoueur();
+  const [quitter, setQuitter] = useState(false);
   const grade = gradePourXp(sauvegarde.xp);
-  const suivant = gradeSuivant(sauvegarde.xp);
-  const prochaine = prochaineVillePrincipale(sauvegarde.campagne);
-  const global = progressionGlobale(sauvegarde.campagne);
-  const chef = soldat(sauvegarde.escouade.principal);
+  const muet = sauvegarde.reglages.muet;
+  const eco = sauvegarde.economie;
+
+  const aller = (vers: string) => () => {
+    sonClic();
+    naviguer(vers);
+  };
+  const basculerSon = () => {
+    const r = { ...sauvegarde.reglages, muet: !muet };
+    reglerSons(r);
+    if (r.muet) arreterMusique();
+    else sonClic();
+    modifier((s) => ({ ...s, reglages: { ...s.reglages, muet: !s.reglages.muet } }));
+  };
 
   return (
-    <div className="ecran">
-      <div className="menu-titre">
-        <Embleme taille={72} />
-        <h1>AES LIB GAME</h1>
-        <div className="sous-titre">Burkina Faso · Mali · Niger · Soudan</div>
-      </div>
+    <div className="accueil">
+      <div className="accueil-flou" aria-hidden="true" style={{ backgroundImage: 'url(./assets/menu/accueil-flou.webp)' }} />
+      <div className="accueil-scene">
+        <img className="accueil-image" src="./assets/menu/accueil.webp" alt="AES Lib Game : soldats du Burkina Faso, du Mali et du Niger, blindés, hélicoptère, drones et monument de l'AES" draggable={false} />
 
-      <main className="contenu">
-        <section className="carte-ui accent">
-          <div className="joueur">
-            <Portrait soldat={chef} petit />
-            <div className="espace">
-              <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>{compte.pseudo}</div>
-              <div className="ligne petit">
-                <Insigne niveau={grade.insigne} /> {grade.nom} · {sauvegarde.xp} XP
-              </div>
-              <Barre valeur={avancementGrade(sauvegarde.xp)} label="Progression vers le grade suivant" />
-              <div className="tres-petit texte-2" style={{ marginTop: 4 }}>
-                {suivant ? `${suivant.xp - sauvegarde.xp} XP avant ${suivant.nom}` : 'Grade maximal atteint'}
-              </div>
-            </div>
-          </div>
-          <div className="ligne" style={{ marginTop: 12 }}>
-            <span className="puce">Campagne {global} %</span>
-            <span className="puce">Pays libérés {paysLiberes(sauvegarde.campagne).length}/4</span>
-          </div>
-          {prochaine ? (
+        <button className="accueil-zone jouer" style={ZONES.jouer} aria-label="Jouer" onClick={aller('jouer')} />
+        <button className="accueil-zone" style={ZONES.classement} aria-label="Classement" onClick={aller('classement')} />
+        <button className="accueil-zone" style={ZONES.parametres} aria-label="Paramètres" onClick={aller('reglages')} />
+        <button className="accueil-zone" style={ZONES.aide} aria-label="Aide" onClick={aller('aide')} />
+        <button
+          className="accueil-zone quitter"
+          style={ZONES.quitter}
+          aria-label="Quitter"
+          onClick={() => {
+            sonClic();
+            setQuitter(true);
+          }}
+        />
+        <button className={`accueil-zone son ${muet ? 'muet' : ''}`} style={ZONES.son} aria-label={muet ? 'Activer le son' : 'Couper le son'} aria-pressed={muet} onClick={basculerSon} />
+
+        <div className="accueil-joueur">
+          <button className="accueil-profil" onClick={aller('profil')} aria-label={`Profil de ${compte.pseudo}`}>
+            <Insigne niveau={grade.insigne} />
+            <span className="texte">
+              <strong>{compte.pseudo}</strong>
+              <small>
+                {grade.nom} · {sauvegarde.xp} XP
+              </small>
+              <span className="xp">
+                <i style={{ width: `${Math.round(avancementGrade(sauvegarde.xp) * 100)}%` }} />
+              </span>
+            </span>
+          </button>
+          <button className="accueil-monnaie" onClick={aller('boutique')} aria-label={`Argent : ${eco.argent}. Ouvrir la boutique`}>
+            <IconePiece width={20} height={20} /> {eco.argent.toLocaleString('fr-FR')}
+          </button>
+          <button className="accueil-monnaie" onClick={aller('boutique')} aria-label={`Diamants : ${eco.diamants}. Ouvrir la boutique`}>
+            <IconeDiamant width={20} height={20} /> {eco.diamants}
+          </button>
+        </div>
+
+        <nav className="accueil-barre" aria-label="Menu">
+          <Onglet nom="Escouade" icone={<IconeEscouade />} vers="escouade" />
+          <Onglet nom="Armes" icone={<IconeArmurerie />} vers="armurerie" />
+          <Onglet nom="Boutique" icone={<IconeBoutique />} vers="boutique" />
+          <Onglet nom="Carte" icone={<IconeCarte />} vers="carte" />
+          <Onglet nom="Burkina" icone={<IconeLivre />} vers="burkina" />
+          <Onglet nom="Profil" icone={<IconeProfil />} vers="profil" />
+          <Onglet nom="Crédits" icone={<IconeCredits />} vers="credits" />
+        </nav>
+      </div>
+      <p className="accueil-version">
+        Fiction · v{__AES_BUILD__}
+      </p>
+
+      {quitter ? (
+        <Modale titre="Quitter AES LIB GAME ?" onFermer={() => setQuitter(false)}>
+          <p className="petit texte-2">Votre progression est déjà enregistrée sur ce téléphone.</p>
+          <div className="colonne" style={{ marginTop: 10 }}>
+            {natif() ? (
+              <button
+                className="bouton danger plein"
+                onClick={async () => {
+                  sonClic();
+                  const { App } = await import('@capacitor/app');
+                  await App.exitApp();
+                }}
+              >
+                Fermer le jeu
+              </button>
+            ) : null}
             <button
-              className="bouton principal plein"
-              style={{ marginTop: 12 }}
+              className={`bouton plein ${natif() ? '' : 'danger'}`}
               onClick={() => {
                 sonClic();
-                naviguer('briefing', prochaine.id);
+                setQuitter(false);
+                deconnexion();
               }}
             >
-              <IconeBriefing width={20} /> Continuer : {prochaine.nom}
+              {natif() ? 'Changer de compte' : 'Quitter (se déconnecter)'}
             </button>
-          ) : (
-            <p className="succes" style={{ marginTop: 12 }}>
-              Toutes les villes principales sont libérées. Bravo, {grade.nom} !
-            </p>
-          )}
-        </section>
-
-        <nav className="grille-menu" aria-label="Menu principal">
-          <Tuile nom="Campagne" detail="Progression, villes, journal radio" icone={<IconeCampagne />} vers="campagne" />
-          <Tuile nom="Opération rapide" detail="Mission courte, quartier au hasard" icone={<IconeCible />} vers="rapide" />
-          <Tuile nom="Entraînement" detail={sauvegarde.tutorielFait ? 'Tutoriel terminé ✓' : 'Tutoriel de 2 minutes'} icone={<IconeBouclier />} vers="entrainement" pastille={sauvegarde.tutorielFait ? undefined : 'Conseillé'} />
-          <Tuile nom="Carte" detail="4 pays, régions, villes" icone={<IconeCarte />} vers="carte" />
-          <Tuile nom="Survie" detail="Meilleurs scores" icone={<IconeSurvie />} vers="survie" pastille="Étape 5" />
-          <Tuile nom="Escouade" detail="6 soldats, photos" icone={<IconeEscouade />} vers="escouade" />
-          <Tuile nom="Armurerie" detail="Armes, accessoires, tenues" icone={<IconeArmurerie />} vers="armurerie" />
-          <Tuile nom="Profil" detail="Grade, médailles, sauvegarde" icone={<IconeProfil />} vers="profil" />
-          <Tuile nom="Réglages" detail="Son, boutons, graphismes" icone={<IconeReglages />} vers="reglages" />
-          <Tuile nom="Crédits" detail="Sources des cartes, licences" icone={<IconeCredits />} vers="credits" />
-        </nav>
-        <p className="avertissement-fiction">
-          Fiction dans un futur proche : aucun vrai dirigeant, aucune vraie victime, aucune vraie attaque. Version {__AES_BUILD__}.
-        </p>
-      </main>
+            <button className="bouton plein" onClick={() => setQuitter(false)}>
+              Annuler
+            </button>
+          </div>
+        </Modale>
+      ) : null}
     </div>
   );
 }

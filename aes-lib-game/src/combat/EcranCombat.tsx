@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './combat.css';
 import { useJoueur } from '../interface/joueur';
 import { naviguer, retour } from '../interface/navigation';
-import { Etoiles } from '../interface/Icones';
+import { Etoiles, IconeDiamant, IconePiece } from '../interface/Icones';
 import { Drapeau } from '../interface/Drapeaux';
 import { contexteAudio, sonClic, sonDeblocage, sonErreur } from '../sons/audio';
 import { arreterMusique } from '../sons/musique';
+import { demanderPaysage } from '../interface/orientation';
 import { soldat, SOLDATS, nomComplet } from '../escouade/soldats';
 import { CAMPAGNE, estLiberee, infoVille, pays as paysCampagne, villeOuverte } from '../campagne/moteur';
 import type { Evenement } from '../campagne/types';
@@ -45,31 +46,8 @@ function texteEvenement(e: Evenement): string | null {
   }
 }
 
-function enPaysage() {
-  return window.innerWidth >= window.innerHeight;
-}
-
-async function pleinEcranPaysage() {
-  try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
-  } catch {
-    /* refusé : le jeu marche aussi sans plein écran */
-  }
-  try {
-    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
-  } catch {
-    /* non pris en charge : l'écran « tournez le téléphone » prend le relais */
-  }
-}
-
-function quitterPleinEcran() {
-  try {
-    screen.orientation?.unlock?.();
-  } catch {
-    /* rien */
-  }
-  if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
-}
+/** Plein écran paysage (le reste est géré par le module d'orientation). */
+const pleinEcranPaysage = async () => demanderPaysage();
 
 export default function EcranCombat({ mode }: { mode: ModeCombat }) {
   const { sauvegarde, modifier, notifier } = useJoueur();
@@ -79,7 +57,6 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
   const [moteur, setMoteur] = useState<Moteur | null>(null);
   const [etat, setEtat] = useState<EtatHUD | null>(null);
   const [erreur, setErreur] = useState('');
-  const [paysage, setPaysage] = useState(enPaysage);
   const [bilan, setBilan] = useState<{ r: ResultatCombat; issue: Issue } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -93,14 +70,6 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
 
   useEffect(() => {
     arreterMusique();
-    const maj = () => setPaysage(enPaysage());
-    window.addEventListener('resize', maj);
-    window.addEventListener('orientationchange', maj);
-    return () => {
-      window.removeEventListener('resize', maj);
-      window.removeEventListener('orientationchange', maj);
-      quitterPleinEcran();
-    };
   }, []);
 
   const surFin = useCallback(
@@ -142,6 +111,8 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
           surPause: () => setPhase((p) => (p === 'jeu' ? 'pause' : p)),
           surErreur: (msg) => notifier(msg),
           debug,
+          ameliorations: s.economie.ameliorations,
+          commandant: s.commandant,
         });
         m.apercu();
         setMoteur(m);
@@ -164,11 +135,6 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [definition, tentative]);
-
-  // Passage en portrait pendant le jeu : pause automatique.
-  useEffect(() => {
-    if (!paysage && phase === 'jeu') moteur?.pause();
-  }, [paysage, phase, moteur]);
 
   const commencer = async () => {
     sonClic();
@@ -195,7 +161,6 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
   };
   const quitter = () => {
     sonClic();
-    quitterPleinEcran();
     if (mode.genre === 'campagne') retour(`briefing--${mode.ville}`);
     else if (mode.genre === 'rapide') retour('rapide');
     else retour('menu');
@@ -265,7 +230,7 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
               {definition.sansCoequipiers || mode.genre === 'entrainement' ? '' : ` Coéquipiers IA : ${coequipiers.map((c) => c.nom).join(' et ')}.`} Fautes permises : {diff.fautesMax - 1}.
             </p>
             <p className="tres-petit texte-2">
-              Téléphone : joystick à gauche, glisser à droite pour regarder. Clavier : ZQSD/WASD, souris, R, G, C, F, E. Temps de référence : {formatDuree(definition.parSecondes)}.
+              Téléphone : joystick à gauche, glisser à droite pour regarder ; bouton « Soutien » (missiles, avion cargo, renforts) ; touchez la mini-carte pour voir tout le secteur. Clavier : ZQSD/WASD, souris, R, G, C, F, E, V, M. Temps de référence : {formatDuree(definition.parSecondes)}.
             </p>
             <div className="ligne" style={{ marginTop: 10 }}>
               <button className="bouton principal" onClick={() => void commencer()} disabled={!moteur}>
@@ -311,7 +276,7 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
               style={{ width: '100%' }}
             />
             <div className="ligne" style={{ marginTop: 10 }}>
-              <button className="bouton principal" onClick={reprendre} disabled={!paysage}>
+              <button className="bouton principal" onClick={reprendre}>
                 Reprendre
               </button>
               <button className="bouton" onClick={recommencer}>
@@ -321,7 +286,6 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
                 Quitter la mission
               </button>
             </div>
-            {!paysage ? <p className="tres-petit texte-2">Tournez le téléphone en paysage pour reprendre.</p> : null}
           </div>
         </div>
       ) : null}
@@ -340,13 +304,83 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
         </div>
       ) : null}
 
-      {!paysage && (phase === 'jeu' || phase === 'pause') ? (
-        <div className="combat-tourner" role="alert">
-          <div className="telephone" aria-hidden="true" />
-          <p>Tournez votre téléphone en mode paysage pour jouer.</p>
+    </div>
+  );
+}
+
+/** Coffres surprise à ouvrir (toucher) puis récapitulatif de l'argent et des diamants gagnés. */
+function Butin({ bilan }: { bilan: { r: ResultatCombat; issue: Issue } }) {
+  const coffres = bilan.r.butin?.coffres ?? [];
+  const [ouverts, setOuverts] = useState<boolean[]>(() => coffres.map(() => false));
+  const tous = ouverts.every(Boolean);
+  const g = bilan.issue.gains;
+  if (!g.lignes.length && !coffres.length) return null;
+  const nom = (r: string) => (r === 'or' ? 'Or' : r === 'argent' ? 'Argent' : 'Bronze');
+  return (
+    <>
+      {coffres.length ? (
+        <>
+          <div className="titre-section">{tous ? 'Coffres ouverts' : 'Touchez les coffres pour les ouvrir'}</div>
+          <div className="coffres-bilan">
+            {coffres.map((c, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`coffre ${c.rarete} ${ouverts[i] ? 'ouvert' : ''}`}
+                aria-label={ouverts[i] ? `Coffre ${nom(c.rarete)} : ${c.argent} pièces${c.diamants ? ` et ${c.diamants} diamant(s)` : ''}` : `Ouvrir le coffre ${nom(c.rarete)}`}
+                onClick={() => {
+                  if (ouverts[i]) return;
+                  sonDeblocage();
+                  setOuverts((o) => o.map((v, k) => (k === i ? true : v)));
+                }}
+              >
+                <span className="boite" aria-hidden="true" />
+                <span className="rarete">{nom(c.rarete)}</span>
+                {ouverts[i] ? (
+                  <span className="contenu">
+                    <span>
+                      <IconePiece /> {c.argent}
+                    </span>
+                    {c.diamants ? (
+                      <span>
+                        <IconeDiamant /> {c.diamants}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : (
+                  <span className="tres-petit">Toucher</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {tous ? (
+        <div className="gains">
+          {g.lignes.map((l, i) => (
+            <div key={i} className="ligne-gain">
+              <span>{l.texte}</span>
+              <span>
+                +{l.argent} pièces{l.diamants ? ` · +${l.diamants} diamant${l.diamants > 1 ? 's' : ''}` : ''}
+              </span>
+            </div>
+          ))}
+          <div className="total">
+            <span>
+              <IconePiece /> +{g.argent}
+            </span>
+            {g.diamants ? (
+              <span>
+                <IconeDiamant /> +{g.diamants}
+              </span>
+            ) : null}
+            <button type="button" className="bouton discret" onClick={() => naviguer('boutique', undefined, true)}>
+              Boutique
+            </button>
+          </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -406,6 +440,7 @@ function Bilan({ bilan, mode, titre, onRejouer, onQuitter }: { bilan: { r: Resul
           </p>
         ) : null}
         <p className="bilan-xp">{issue.xp > 0 ? `+${issue.xp} XP` : r.succes ? 'Aucune XP nouvelle (déjà gagnée)' : 'Pas d’XP : réessayez !'}</p>
+        <Butin bilan={bilan} />
         {evenements.map((t) => (
           <p key={t} className="info petit">
             {t}

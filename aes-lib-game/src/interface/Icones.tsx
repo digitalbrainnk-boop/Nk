@@ -13,6 +13,49 @@ function Base({ titre, children, ...p }: P & { children: React.ReactNode }) {
   );
 }
 
+/** Pièce (argent du jeu). */
+export const IconePiece = (p: P) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="10" fill="#e2a63b" stroke="#8a5a12" strokeWidth="1.5" />
+    <circle cx="12" cy="12" r="6.5" fill="none" stroke="#fbe3a0" strokeWidth="1.4" />
+    <path d="M12 8.2l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.2-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#8a5a12" />
+  </svg>
+);
+/** Diamant. */
+export const IconeDiamant = (p: P) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <path d="M6 3h12l4 6-10 12L2 9z" fill="#5fd0f0" stroke="#1d6f8c" strokeWidth="1.3" strokeLinejoin="round" />
+    <path d="M2 9h20M8.5 3L12 21M15.5 3L12 21M6 3l2.5 6L12 3l3.5 6L18 3" fill="none" stroke="#e9fbff" strokeWidth="0.9" strokeLinejoin="round" />
+  </svg>
+);
+export const IconeCoffre = (p: P) => (
+  <Base {...p}><path d="M3 10h18v10H3z" /><path d="M3 10V8a4 4 0 014-4h10a4 4 0 014 4v2" /><path d="M10 12h4v3h-4z" /></Base>
+);
+export const IconeBoutique = (p: P) => (
+  <Base {...p}><path d="M4 7h16l-1.5 13h-13z" /><path d="M9 10V6a3 3 0 016 0v4" /></Base>
+);
+export const IconeTrophee = (p: P) => (
+  <Base {...p}><path d="M8 4h8v5a4 4 0 01-8 0z" /><path d="M8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 21h8M9 17h6" /></Base>
+);
+export const IconeAide = (p: P) => (
+  <Base {...p}><circle cx="12" cy="12" r="10" /><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5" /><path d="M12 17h.01" /></Base>
+);
+export const IconeLivre = (p: P) => (
+  <Base {...p}><path d="M4 4h6a2 2 0 012 2v14a2 2 0 00-2-2H4z" /><path d="M20 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z" /></Base>
+);
+export const IconeJouer = (p: P) => (
+  <Base {...p}><path d="M7 4l13 8-13 8z" /></Base>
+);
+export const IconeSon = ({ muet, ...p }: P & { muet?: boolean }) => (
+  <Base {...p}>
+    <path d="M4 9h4l5-4v14l-5-4H4z" />
+    {muet ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" />}
+  </Base>
+);
+export const IconeSoutien = (p: P) => (
+  <Base {...p}><path d="M12 2v6M9 5l3-3 3 3" /><path d="M5 22l3-9h8l3 9" /><path d="M8 13l4-5 4 5" /></Base>
+);
+
 export const IconeCible = (p: P) => (
   <Base {...p}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></Base>
 );

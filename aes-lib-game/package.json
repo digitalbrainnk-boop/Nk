@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
+    "@fontsource/teko": "^5.3.1",
     "d3-geo": "^3.1.2",
     "d3-selection": "^3.0.1",
     "d3-transition": "^3.0.2",

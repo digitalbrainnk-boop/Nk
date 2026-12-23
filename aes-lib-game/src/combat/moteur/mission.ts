@@ -40,4 +40,18 @@ export interface ResultatCombat {
   civilsSauves: number;
   quetes: string[];
   quetesEchouees: string[];
+  /** Contenu des coffres ramassés pendant la mission (gardé même en cas d'échec). */
+  butin?: Butin;
+}
+
+export type RareteCoffre = 'bronze' | 'argent' | 'or';
+
+export interface CoffreRamasse {
+  rarete: RareteCoffre;
+  argent: number;
+  diamants: number;
+}
+
+export interface Butin {
+  coffres: CoffreRamasse[];
 }

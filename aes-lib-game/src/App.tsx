@@ -8,6 +8,11 @@ import { EcranBriefing } from './campagne/EcranBriefing';
 import { EcranEscouade } from './escouade/EcranEscouade';
 import { EcranSoldat } from './escouade/EcranSoldat';
 import { EcranMenu } from './interface/EcranMenu';
+import { EcranJouer } from './interface/EcranJouer';
+import { EcranClassement } from './interface/EcranClassement';
+import { EcranAide } from './interface/EcranAide';
+import { EcranBoutique } from './interface/EcranBoutique';
+import { EcranBurkina } from './interface/EcranBurkina';
 import { EcranArmurerie } from './interface/EcranArmurerie';
 import { EcranReglages } from './interface/EcranReglages';
 import { EcranCredits } from './interface/EcranCredits';
@@ -66,6 +71,16 @@ function Routeur() {
           <EcranPlanVille villeId={route.param ?? ''} />
         </Suspense>
       );
+    case 'jouer':
+      return <EcranJouer />;
+    case 'classement':
+      return <EcranClassement />;
+    case 'aide':
+      return <EcranAide />;
+    case 'boutique':
+      return <EcranBoutique />;
+    case 'burkina':
+      return <EcranBurkina />;
     case 'escouade':
       return <EcranEscouade />;
     case 'soldat':
@@ -97,7 +112,7 @@ function Routeur() {
 function Musique() {
   const { sauvegarde } = useJoueur();
   const combat = ROUTES_COMBAT.includes(useRoute().nom);
-  const volume = combat ? 0 : sauvegarde.reglages.volumeMusique;
+  const volume = combat || sauvegarde.reglages.muet ? 0 : sauvegarde.reglages.volumeMusique;
   const [geste, setGeste] = useState(false);
   useEffect(() => {
     if (geste) return;

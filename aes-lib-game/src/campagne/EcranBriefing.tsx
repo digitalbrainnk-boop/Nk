@@ -165,9 +165,9 @@ export function EcranBriefing({ villeId }: { villeId: string }) {
             onChange={(e) => modifier((s) => ({ ...s, armurerie: { ...s.armurerie, principale: e.target.value } }))}
           >
             {ARMES.filter((a) => a.emplacement === 'principale').map((a) => (
-              <option key={a.id} value={a.id} disabled={!estDebloque(a, xp)}>
+              <option key={a.id} value={a.id} disabled={!estDebloque(a, xp, sauvegarde.economie.achats)}>
                 {a.nom}
-                {estDebloque(a, xp) ? '' : ` — ${a.xpRequise} XP`}
+                {estDebloque(a, xp, sauvegarde.economie.achats) ? '' : ` — ${a.xpRequise} XP`}
               </option>
             ))}
           </select>
@@ -181,9 +181,9 @@ export function EcranBriefing({ villeId }: { villeId: string }) {
             onChange={(e) => modifier((s) => ({ ...s, armurerie: { ...s.armurerie, secondaire: e.target.value } }))}
           >
             {ARMES.filter((a) => a.emplacement === 'secondaire').map((a) => (
-              <option key={a.id} value={a.id} disabled={!estDebloque(a, xp)}>
+              <option key={a.id} value={a.id} disabled={!estDebloque(a, xp, sauvegarde.economie.achats)}>
                 {a.nom}
-                {estDebloque(a, xp) ? '' : ` — ${a.xpRequise} XP`}
+                {estDebloque(a, xp, sauvegarde.economie.achats) ? '' : ` — ${a.xpRequise} XP`}
               </option>
             ))}
           </select>
@@ -192,9 +192,9 @@ export function EcranBriefing({ villeId }: { villeId: string }) {
           </label>
           <select id="grenade" className="champ" value={sauvegarde.armurerie.grenade} onChange={(e) => modifier((s) => ({ ...s, armurerie: { ...s.armurerie, grenade: e.target.value } }))}>
             {GRENADES.map((g) => (
-              <option key={g.id} value={g.id} disabled={!estDebloque(g, xp)}>
+              <option key={g.id} value={g.id} disabled={!estDebloque(g, xp, sauvegarde.economie.achats)}>
                 {g.nom}
-                {estDebloque(g, xp) ? '' : ` — ${g.xpRequise} XP`}
+                {estDebloque(g, xp, sauvegarde.economie.achats) ? '' : ` — ${g.xpRequise} XP`}
               </option>
             ))}
           </select>

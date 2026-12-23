@@ -21,6 +21,22 @@ export interface Reglages {
   volumeEffets: number;
   vibrations: boolean;
   graphismes: Graphismes;
+  /** Bouton son du menu : coupe musique et effets sans perdre les volumes. */
+  muet: boolean;
+}
+
+export type Commandant = 'qg' | 'traore';
+
+/** Monnaies et achats (aucun argent réel : tout se gagne en jouant). */
+export interface Economie {
+  argent: number;
+  diamants: number;
+  /** Objets achetés avant d'avoir l'XP requise (armes, grenades, accessoires, tenues). */
+  achats: string[];
+  /** Niveau d'amélioration de chaque arme (0 à 3), payé en diamants. */
+  ameliorations: Record<string, number>;
+  /** Coffres ouverts depuis le début (statistique). */
+  coffres: number;
 }
 
 export interface Sauvegarde {
@@ -35,6 +51,13 @@ export interface Sauvegarde {
   survie: { record: number };
   reglages: Reglages;
   tutorielFait: boolean;
+  economie: Economie;
+  /** Qui dirige les missions à la radio. */
+  commandant: Commandant;
+}
+
+export function economieParDefaut(): Economie {
+  return { argent: 250, diamants: 3, achats: [], ameliorations: {}, coffres: 0 };
 }
 
 export const DISPOSITION_DEFAUT: Reglages['dispositionBoutons'] = {
@@ -65,6 +88,7 @@ export function reglagesParDefaut(): Reglages {
     volumeEffets: 0.8,
     vibrations: true,
     graphismes: 'moyen',
+    muet: false,
   };
 }
 
@@ -81,6 +105,8 @@ export function sauvegardeParDefaut(): Sauvegarde {
     survie: { record: 0 },
     reglages: reglagesParDefaut(),
     tutorielFait: false,
+    economie: economieParDefaut(),
+    commandant: 'qg',
   };
 }
 
@@ -114,6 +140,8 @@ export function reinitialiserCampagne(s: Sauvegarde): Sauvegarde {
     survie: s.survie,
     difficulte: s.difficulte,
     tutorielFait: s.tutorielFait,
+    economie: s.economie,
+    commandant: s.commandant,
   };
 }
 
@@ -214,7 +242,30 @@ export function validerSauvegarde(brut: unknown): Sauvegarde {
       volumeEffets: nombre(reg.volumeEffets, d.reglages.volumeEffets, 0, 1),
       vibrations: typeof reg.vibrations === 'boolean' ? reg.vibrations : d.reglages.vibrations,
       graphismes: texte(reg.graphismes, ['bas', 'moyen', 'eleve'], d.reglages.graphismes) as Graphismes,
+      muet: reg.muet === true,
     },
     tutorielFait: brut.tutorielFait === true,
+    economie: validerEconomie(brut.economie),
+    commandant: texte(brut.commandant, ['qg', 'traore'], 'qg') as Commandant,
+  };
+}
+
+const IDS_ACHETABLES = () => new Set([...ARMES, ...GRENADES, ...ACCESSOIRES, ...TENUES].map((o) => o.id));
+
+function validerEconomie(brut: unknown): Economie {
+  const d = economieParDefaut();
+  if (!estObjet(brut)) return d;
+  const ids = IDS_ACHETABLES();
+  const armes = new Set(ARMES.map((a) => a.id));
+  const ameliorations: Record<string, number> = {};
+  if (estObjet(brut.ameliorations)) {
+    for (const [id, n] of Object.entries(brut.ameliorations)) if (armes.has(id) && typeof n === 'number') ameliorations[id] = Math.round(nombre(n, 0, 0, 3));
+  }
+  return {
+    argent: Math.round(nombre(brut.argent, d.argent, 0, 99_999_999)),
+    diamants: Math.round(nombre(brut.diamants, d.diamants, 0, 999_999)),
+    achats: Array.isArray(brut.achats) ? [...new Set(brut.achats.filter((a): a is string => typeof a === 'string' && ids.has(a)))] : [],
+    ameliorations,
+    coffres: Math.round(nombre(brut.coffres, 0, 0, 1_000_000)),
   };
 }

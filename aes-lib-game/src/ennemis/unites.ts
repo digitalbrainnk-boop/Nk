@@ -25,6 +25,7 @@ export const UNITES: Unite[] = [
   { id: 'fdo-moto', faction: 'fdo', nom: 'Moto', vie: 140, vehicule: true, comportements: ['charge', 'repli'], description: 'Deux hommes par moto, attaques rapides puis fuite.' },
   { id: 'fdo-pickup', faction: 'fdo', nom: 'Pick-up armé', vie: 600, vehicule: true, comportements: ['suppression', 'renforts'], description: 'Mitrailleuse montée : visez le tireur ou utilisez le lance-roquettes.' },
   { id: 'fdo-poseur', faction: 'fdo', nom: 'Poseur de mines', vie: 80, vehicule: false, comportements: ['pose-mines', 'repli'], description: 'Piège les routes ; le drone de Ouédraogo révèle ses mines.' },
+  { id: 'fdo-corrompu', faction: 'fdo', nom: 'Soldat corrompu', vie: 120, vehicule: false, comportements: ['couvert', 'contournement', 'repli'], description: 'Déserteur passé à l’ennemi : treillis sans drapeau, casque sombre et brassard rouge. Mieux entraîné qu’un fantassin.' },
   { id: 'fdo-chef', faction: 'fdo', nom: 'Chef de zone', vie: 400, vehicule: false, boss: true, comportements: ['couvert', 'renforts', 'repli'], description: 'Appelle des renforts tant qu’il est en vie.' },
   // Armée française (fiction, chapitre Niger)
   { id: 'fe-infanterie', faction: 'fe', nom: 'Infanterie', vie: 120, vehicule: false, comportements: ['couvert', 'contournement', 'suppression'], description: 'Avance par binômes, l’un couvre l’autre.' },

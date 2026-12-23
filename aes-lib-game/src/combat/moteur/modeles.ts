@@ -42,6 +42,8 @@ export interface Humain {
   bouche(cible: Vector3): Vector3;
   tirer(): void;
   animer(dt: number, vitesse: number, accroupi: boolean, pose: PoseHumain, visePitch?: number): void;
+  /** L'arme est tombée au sol (ramassable) : on ne la montre plus en main. */
+  lacherArme?(): void;
 }
 
 /** Personnage réaliste si possible, sinon silhouette simple. */
@@ -184,6 +186,11 @@ export type PoseHumain = 'normal' | 'mains-levees' | 'agenouille' | 'mort' | 'a-
 
 export class ModeleHumain implements Humain {
   readonly racine = new Group();
+  private armeLachee = false;
+  lacherArme() {
+    this.armeLachee = true;
+    if (this.arme) this.arme.visible = false;
+  }
   private haut = new Group();
   private jambeG: Mesh;
   private jambeD: Mesh;
@@ -237,7 +244,7 @@ export class ModeleHumain implements Humain {
       this.jambeD.position.y = 0.95 - k * 0.78;
       this.jambeG.position.z = k * 0.45;
       this.jambeD.position.z = k * 0.45;
-      if (this.arme) this.arme.visible = pose === 'a-terre';
+      if (this.arme) this.arme.visible = pose === 'a-terre' && !this.armeLachee;
       return;
     }
     if (this.chute > 0) {
@@ -247,7 +254,7 @@ export class ModeleHumain implements Humain {
         this.jambeG.position.z = this.jambeD.position.z = 0;
       }
     }
-    if (this.arme) this.arme.visible = pose !== 'mains-levees';
+    if (this.arme) this.arme.visible = pose !== 'mains-levees' && !this.armeLachee;
     const baisse = accroupi || pose === 'agenouille' || pose === 'accroupi-peur' ? 0.42 : 0;
     this.haut.position.set(0, -baisse, 0);
     this.haut.rotation.x = pose === 'accroupi-peur' ? 0.35 : 0;
@@ -302,19 +309,29 @@ export function styleSoldat(pays: PaysDrapeau, tenue: string, peau: number, arme
   return { tenue: couleursTenue(tenue), peau, coiffe: 'casque', gilet: 0x4f5236, drapeau: pays, arme, brassard: medecin ? 0xf2f2f2 : undefined, variante: variante ?? 'soldat_h1' };
 }
 
-export function styleEnnemi(type: 'fantassin' | 'chef' | 'poseur', alea: () => number): StyleHumain {
+/** Couleurs des turbans (chèches) des ennemis : tons sable, kaki, gris, noir, écru. */
+const TURBANS = [0xb9a789, 0x8c7b5c, 0x2a2826, 0x6e6a62, 0xcfc6b2, 0x6b6a4a, 0x9a8a6a];
+
+/**
+ * Ennemis fictifs (« Front des Ombres ») : longue tunique terne, turban, gilet et
+ * sangles. Les soldats corrompus portent un treillis sans drapeau et un brassard rouge.
+ */
+export function styleEnnemi(type: 'fantassin' | 'chef' | 'poseur' | 'corrompu', alea: () => number): StyleHumain {
   const tenues: [number, number, number][] = [
     [0x2e2c29, 0x3a3631, 0x24221f],
     [0x3b3a30, 0x2e2d26, 0x46443a],
     [0x463c33, 0x332b25, 0x2b2622],
   ];
-  if (type === 'chef') return { tenue: [0x3a3a3f, 0x2c2c30, 0x47474c], peau: PEAUX[Math.floor(alea() * PEAUX.length)], coiffe: 'foulard', coiffeCouleur: 0x5a4e3e, gilet: 0x2b2620, arme: 'fusil', variante: 'ennemi_chef' };
+  const peau = PEAUX[Math.floor(alea() * PEAUX.length)];
+  if (type === 'corrompu') return { tenue: [0x5f6446, 0x454a33, 0x2f3324], peau, coiffe: 'casque', gilet: 0x3c3a2e, arme: alea() < 0.2 ? 'lourde' : 'fusil', brassard: 0xc0201a, variante: 'ennemi_corrompu' };
+  const turbanCouleur = TURBANS[Math.floor(alea() * TURBANS.length)];
+  if (type === 'chef') return { tenue: [0x3a3a3f, 0x2c2c30, 0x47474c], peau, coiffe: 'foulard', coiffeCouleur: alea() < 0.5 ? 0x2a2826 : 0xcfc6b2, gilet: 0x2b2620, arme: 'fusil', variante: 'ennemi_chef' };
   return {
     variante: type === 'poseur' || alea() < 0.5 ? 'ennemi_2' : 'ennemi_1',
     tenue: tenues[Math.floor(alea() * tenues.length)],
-    peau: PEAUX[Math.floor(alea() * PEAUX.length)],
-    coiffe: alea() < 0.6 ? 'cagoule' : 'foulard',
-    coiffeCouleur: alea() < 0.5 ? 0x23211e : 0x4a4236,
+    peau,
+    coiffe: 'foulard',
+    coiffeCouleur: turbanCouleur,
     gilet: alea() < 0.6 ? 0x3e3426 : undefined,
     arme: type === 'poseur' ? 'pistolet' : alea() < 0.15 ? 'lourde' : 'fusil',
   };

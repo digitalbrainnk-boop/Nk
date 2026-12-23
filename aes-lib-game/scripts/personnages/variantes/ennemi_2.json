@@ -21,20 +21,18 @@
   "skin": "young_african_male",
   "hair": "short02",
   "hairColor": "#141210",
-  "top": "fatigue_shirt",
+  "top": "long_tunic",
   "bottom": "cargo_pants",
   "shoes": "sneakers",
   "accessories": [
    "face_mask",
-   "goggles",
    "utility_belt",
    "crossed_straps"
   ],
   "garmentStyles": {
-   "fatigue_shirt": {
-    "pattern": "camo",
-    "color": "#8a7a57",
-    "color2": "#5a4a33"
+   "long_tunic": {
+    "pattern": "solid",
+    "color": "#55574a"
    },
    "cargo_pants": {
     "pattern": "camo",

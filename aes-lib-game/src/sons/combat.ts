@@ -217,3 +217,170 @@ export function arreterVent() {
   }
   vent = null;
 }
+
+// ---------- objets, soutiens, moto, animaux ----------
+
+/** Ouverture d'un coffre : grincement du bois puis petit carillon (plus brillant pour l'or). */
+export function sonCoffre(rarete: 'bronze' | 'argent' | 'or') {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.5);
+  bruit(c, d, t, 0.25, 600, 'bandpass', 0.25, 4);
+  const notes = rarete === 'or' ? [880, 1108, 1318, 1760] : rarete === 'argent' ? [784, 988, 1175] : [659, 831];
+  notes.forEach((f, i) => ton(c, d, t + 0.18 + i * 0.09, f, f, 0.5, 0.18, 'triangle'));
+}
+
+/** Ramassage (munitions, arme). */
+export function sonRamasser() {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.45);
+  bruit(c, d, t, 0.05, 3000, 'highpass', 0.4);
+  ton(c, d, t + 0.04, 900, 1400, 0.08, 0.2, 'square');
+  bruit(c, d, t + 0.12, 0.06, 2200, 'bandpass', 0.35, 3);
+}
+
+/** Sifflement d'un missile qui arrive. */
+export function sonSifflement(s: Spatial = {}) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, s, 0.4);
+  ton(c, d, t, 2400, 600, 1.1, 0.12, 'sine');
+  bruit(c, d, t, 1.1, 1800, 'bandpass', 0.08, 6);
+}
+
+/** Avion de transport qui passe au-dessus (grondement qui enfle puis s'éloigne). */
+export function sonAvion(duree = 7) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + duree * 0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+  g.connect(sortie!);
+  const src = c.createBufferSource();
+  src.buffer = bruitBlanc;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 380;
+  src.connect(f).connect(g);
+  src.start(t);
+  src.stop(t + duree + 0.1);
+  for (const fr of [62, 93, 124]) {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(fr * 1.04, t);
+    o.frequency.linearRampToValueAtTime(fr * 0.96, t + duree);
+    const og = c.createGain();
+    og.gain.value = 0.05;
+    o.connect(og).connect(g);
+    o.start(t);
+    o.stop(t + duree + 0.1);
+  }
+}
+
+/** Radio de la base (bip court avant un appel de soutien). */
+export function sonAppelSoutien() {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.35);
+  ton(c, d, t, 1200, 1200, 0.07, 0.25, 'square');
+  ton(c, d, t + 0.11, 1600, 1600, 0.07, 0.25, 'square');
+}
+
+/** Moteur de moto continu : vitesse 0 (ralenti) à 1 (plein gaz). */
+let moteurMoto: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode; f: BiquadFilterNode } | null = null;
+export function demarrerMoto() {
+  const c = prepare();
+  if (!c || moteurMoto) return;
+  const g = c.createGain();
+  g.gain.value = 0.0001;
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 600;
+  const o1 = c.createOscillator();
+  o1.type = 'sawtooth';
+  o1.frequency.value = 38;
+  const o2 = c.createOscillator();
+  o2.type = 'square';
+  o2.frequency.value = 76;
+  const g2 = c.createGain();
+  g2.gain.value = 0.35;
+  o1.connect(f);
+  o2.connect(g2).connect(f);
+  f.connect(g).connect(sortie!);
+  o1.start();
+  o2.start();
+  g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.3);
+  moteurMoto = { o1, o2, g, f };
+}
+export function reglerMoto(regime: number) {
+  const c = contexteAudio();
+  if (!c || !moteurMoto) return;
+  const r = Math.max(0, Math.min(1, regime));
+  const t = c.currentTime;
+  moteurMoto.o1.frequency.setTargetAtTime(38 + r * 95, t, 0.08);
+  moteurMoto.o2.frequency.setTargetAtTime(76 + r * 190, t, 0.08);
+  moteurMoto.f.frequency.setTargetAtTime(500 + r * 1600, t, 0.1);
+  moteurMoto.g.gain.setTargetAtTime((0.14 + r * 0.12) * volumeEffetsActuel(), t, 0.1);
+}
+export function arreterMoto() {
+  const c = contexteAudio();
+  if (!c || !moteurMoto) return;
+  const m = moteurMoto;
+  moteurMoto = null;
+  m.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12);
+  setTimeout(() => {
+    try {
+      m.o1.stop();
+      m.o2.stop();
+    } catch {
+      /* déjà arrêté */
+    }
+  }, 600);
+}
+
+/** Cris d'animaux (chèvre, mouton, poule, âne, vache), synthétisés. */
+export function sonAnimal(espece: 'chevre' | 'mouton' | 'poule' | 'ane' | 'vache', s: Spatial = {}) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, s, 0.25);
+  const vibrato = (f0: number, f1: number, duree: number, freqVib: number, type: OscillatorType, gain: number, debut = 0) => {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t + debut);
+    o.frequency.linearRampToValueAtTime(f1, t + debut + duree);
+    const lfo = c.createOscillator();
+    lfo.frequency.value = freqVib;
+    const lg = c.createGain();
+    lg.gain.value = f0 * 0.06;
+    lfo.connect(lg).connect(o.frequency);
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = f0 * 3;
+    f.Q.value = 1.2;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t + debut);
+    g.gain.exponentialRampToValueAtTime(gain, t + debut + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + debut + duree);
+    o.connect(f).connect(g).connect(d);
+    o.start(t + debut);
+    lfo.start(t + debut);
+    o.stop(t + debut + duree + 0.05);
+    lfo.stop(t + debut + duree + 0.05);
+  };
+  if (espece === 'chevre') vibrato(420, 380, 0.55, 22, 'sawtooth', 0.3);
+  else if (espece === 'mouton') vibrato(260, 230, 0.7, 14, 'sawtooth', 0.3);
+  else if (espece === 'poule') for (let i = 0; i < 3; i++) vibrato(900 + i * 60, 700, 0.09, 40, 'square', 0.18, i * 0.13);
+  else if (espece === 'ane') {
+    vibrato(520, 480, 0.35, 8, 'sawtooth', 0.32);
+    vibrato(180, 160, 0.45, 6, 'sawtooth', 0.32, 0.38);
+  } else vibrato(130, 110, 1.1, 5, 'sawtooth', 0.35);
+}

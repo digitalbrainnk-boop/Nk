@@ -5,6 +5,11 @@
 // par personnage (scripts/personnages). Si les fichiers manquent, le jeu
 // garde les silhouettes simples (ModeleHumain).
 import {
+  CanvasTexture,
+  CylinderGeometry,
+  RepeatWrapping,
+  SphereGeometry,
+  TorusGeometry,
   AnimationClip,
   AnimationMixer,
   Bone,
@@ -43,6 +48,7 @@ export type VariantePersonnage =
   | 'ennemi_1'
   | 'ennemi_2'
   | 'ennemi_chef'
+  | 'ennemi_corrompu'
   | 'civil_h1'
   | 'civil_h2'
   | 'civil_h3'
@@ -50,7 +56,7 @@ export type VariantePersonnage =
   | 'civil_f2'
   | 'civil_f3';
 
-export const VARIANTES: VariantePersonnage[] = ['soldat_h1', 'soldat_h2', 'soldat_h3', 'soldat_f', 'ennemi_1', 'ennemi_2', 'ennemi_chef', 'civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
+export const VARIANTES: VariantePersonnage[] = ['soldat_h1', 'soldat_h2', 'soldat_h3', 'soldat_f', 'ennemi_1', 'ennemi_2', 'ennemi_chef', 'ennemi_corrompu', 'civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
 export const CIVILS: VariantePersonnage[] = ['civil_h1', 'civil_h2', 'civil_h3', 'civil_f1', 'civil_f2', 'civil_f3'];
 
 /** Noms des clips dans animations.glb. */
@@ -271,6 +277,20 @@ function materiauArme(): Material {
   return etat.materiauArme;
 }
 
+/** Arme posée au sol (ramassable) : le canon à l'horizontale. Null si les modèles ne sont pas chargés. */
+export function modeleArmeSol(type: 'fusil' | 'pistolet'): Group | null {
+  const def = etat.armes.get(type);
+  if (!def) return null;
+  const m = new Mesh(def.geometrie, materiauArme());
+  m.quaternion.setFromUnitVectors(def.bouche.clone().normalize(), new Vector3(1, 0, 0));
+  const g = new Group();
+  g.add(m);
+  g.rotation.x = Math.PI / 2;
+  const h = new Group();
+  h.add(g);
+  return h;
+}
+
 /** Choix d'une variante selon le style demandé par le jeu. */
 export function varianteDe(style: StyleHumain): VariantePersonnage | null {
   return (style.variante as VariantePersonnage | undefined) ?? null;
@@ -324,6 +344,89 @@ function ecusson(pays: PaysDrapeau): Mesh {
   return m.clone();
 }
 
+// ---------- turban (chèche) et brassard ----------
+
+let texturePlis: CanvasTexture | null = null;
+/** Plis du tissu enroulé (niveaux de gris, multipliés par la couleur). */
+function plis(): CanvasTexture {
+  if (texturePlis) return texturePlis;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#d8d8d8';
+  x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 26; i++) {
+    const y = (i / 26) * 128 + (Math.sin(i * 1.7) * 3);
+    x.strokeStyle = `rgba(0,0,0,${0.12 + (i % 3) * 0.06})`;
+    x.lineWidth = 1 + (i % 2);
+    x.beginPath();
+    x.moveTo(0, y);
+    x.bezierCurveTo(20, y + 4, 44, y - 4, 64, y + 2);
+    x.stroke();
+  }
+  for (let i = 0; i < 300; i++) {
+    x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.05)`;
+    x.fillRect(Math.random() * 64, Math.random() * 128, 1, 1);
+  }
+  texturePlis = new CanvasTexture(c);
+  texturePlis.wrapS = texturePlis.wrapT = RepeatWrapping;
+  texturePlis.colorSpace = SRGBColorSpace;
+  return texturePlis;
+}
+
+const cacheTurbans = new Map<number, Group>();
+/**
+ * Turban (chèche) enroulé sur la tête, avec un pan qui retombe dans le dos.
+ * Repère de l'os de la tête : +y vers le haut du crâne, +z devant.
+ */
+function turban(couleur: number): Group {
+  const deja = cacheTurbans.get(couleur);
+  if (deja) return deja.clone();
+  const mat = new MeshStandardMaterial({ color: couleur, map: plis(), roughness: 0.95, metalness: 0 });
+  const g = new Group();
+  g.name = 'turban';
+  // tours de tissu : du front au sommet, légèrement inclinés
+  const tours = [
+    { y: 0.085, r: 0.104, t: 0.024, rx: 0.2, rz: 0.06 },
+    { y: 0.108, r: 0.103, t: 0.026, rx: 0.08, rz: -0.1 },
+    { y: 0.132, r: 0.098, t: 0.025, rx: 0.16, rz: 0.12 },
+    { y: 0.154, r: 0.088, t: 0.024, rx: -0.05, rz: -0.06 },
+    { y: 0.172, r: 0.07, t: 0.022, rx: 0.12, rz: 0.1 },
+  ];
+  for (const k of tours) {
+    const m = new Mesh(new TorusGeometry(k.r, k.t, 6, 18), mat);
+    m.rotation.set(Math.PI / 2 + k.rx, 0, k.rz);
+    m.position.set(0, k.y, -0.008);
+    m.scale.set(1, 1.12, 1);
+    g.add(m);
+  }
+  const dessus = new Mesh(new SphereGeometry(0.088, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+  dessus.position.set(0, 0.16, -0.01);
+  dessus.scale.set(1, 0.55, 1.12);
+  g.add(dessus);
+  // pan qui retombe sur la nuque et l'épaule
+  const pan = new Mesh(new CylinderGeometry(0.04, 0.06, 0.24, 8, 1, true), mat);
+  pan.position.set(0.035, 0.0, -0.095);
+  pan.rotation.set(0.25, 0, -0.18);
+  pan.scale.set(1, 1, 0.35);
+  g.add(pan);
+  cacheTurbans.set(couleur, g);
+  return g.clone();
+}
+
+const cacheBrassards = new Map<number, Mesh>();
+/** Brassard autour du haut du bras gauche (soldats corrompus : rouge ; infirmier : blanc). */
+function brassard(couleur: number): Mesh {
+  const deja = cacheBrassards.get(couleur);
+  if (deja) return deja.clone();
+  const m = new Mesh(new CylinderGeometry(0.062, 0.058, 0.075, 12, 1, true), new MeshStandardMaterial({ color: couleur, roughness: 0.85, side: 2 }));
+  m.position.set(0, 0.14, 0);
+  cacheBrassards.set(couleur, m);
+  return m.clone();
+}
+
+
 export class PersonnageRealiste {
   readonly racine = new Group();
   private corps: Object3D;
@@ -332,6 +435,11 @@ export class PersonnageRealiste {
   private courante: Clip | null = null;
   private os = new Map<string, Bone>();
   private arme: Mesh | null = null;
+  private armeLachee = false;
+  lacherArme() {
+    this.armeLachee = true;
+    if (this.arme) this.arme.visible = false;
+  }
   private bouchelocale = new Vector3();
   private typeArme: ArmeModele;
   private dernierTir = -99;
@@ -381,6 +489,9 @@ export class PersonnageRealiste {
     this.racine.scale.setScalar(e);
     const brasG = this.os.get('LeftArm');
     if (style.drapeau && brasG) brasG.add(ecusson(style.drapeau));
+    if (style.brassard !== undefined && brasG) brasG.add(brassard(style.brassard));
+    const tete = this.os.get('Head');
+    if (tete && style.coiffe === 'foulard' && variante !== 'ennemi_corrompu' && variante.startsWith('ennemi')) tete.add(turban(style.coiffeCouleur ?? 0x8c7b5c));
     const r = Math.random();
     this.repos = r < 0.5 ? 'idle' : r < 0.78 ? 'talk' : 'look';
     this.jouer(this.typeArme === 'aucune' ? 'idle' : this.typeArme === 'pistolet' ? 'pistol_idle' : 'rifle_idle', 0);
@@ -442,7 +553,7 @@ export class PersonnageRealiste {
       if (this.arme && this.horloge > 0) this.arme.visible = false;
     } else {
       this.chuteChoisie = null;
-      if (this.arme) this.arme.visible = pose !== 'mains-levees' && pose !== 'a-terre';
+      if (this.arme) this.arme.visible = pose !== 'mains-levees' && pose !== 'a-terre' && !this.armeLachee;
       if (pose === 'a-terre') this.jouer('lie', 0.3);
       else if (pose === 'mains-levees') {
         this.jouer('idle', 0.3);
