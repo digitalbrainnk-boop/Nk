@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/index.css';
+
+@theme {
+  --color-ink: #16231c;
+  --color-soft: #55635b;
+  --color-line: #dce3dc;
+  --color-paper: #f5f7f3;
+  --color-leaf: #0b5d43;
+  --color-leaf-dark: #084632;
+  --color-leaf-pale: #e2efe8;
+  --color-sun: #f7b92c;
+  --color-sun-dark: #e5a512;
+  --color-sun-pale: #fff3d3;
+  --color-alarm: #a8261d;
+  --color-alarm-pale: #fdebe8;
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+}
+
+@layer base {
+  html { @apply bg-paper text-ink antialiased; scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+  h1, h2, h3 { @apply font-display font-bold text-balance; }
+  h1 { @apply text-3xl leading-tight; }
+  h2 { @apply text-xl leading-snug; }
+  button, summary, label:has(input[type='checkbox'], input[type='radio'], input[type='file']) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-ink); }
+  [hidden] { display: none !important; }
+  dialog { @apply m-auto; }
+  dialog::backdrop { background: rgb(12 25 18 / 0.6); }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+}
+
+@utility btn { & svg { flex-shrink: 0; } @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center font-semibold transition-colors disabled:opacity-50; }
+@utility card { @apply border-line rounded-2xl border bg-white; }
+
+@layer components {
+  .btn-main { @apply btn bg-sun hover:bg-sun-dark text-ink; }
+  .btn-leaf { @apply btn bg-leaf hover:bg-leaf-dark text-white; }
+  .btn-line { @apply btn border-line hover:border-leaf border bg-white; }
+  .btn-small { @apply min-h-11 px-3.5 text-sm; }
+  .link { @apply text-leaf font-semibold underline underline-offset-4 decoration-leaf/40 hover:decoration-leaf; }
+  /* 16 px minimum : en dessous, iOS zoome à chaque saisie */
+  .input { @apply border-line hover:border-soft min-h-12 w-full rounded-xl border bg-white px-3.5 py-2 text-base placeholder:text-soft/70; }
+  .input[aria-invalid='true'] { @apply border-alarm border-2; }
+  .label { @apply mb-1.5 block text-sm font-semibold; }
+  .hint { @apply text-soft mt-1.5 text-sm; }
+  .chip { @apply bg-paper inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm; }
+  .page { @apply mx-auto w-full max-w-5xl px-4 py-6 sm:py-8; }
+  .page-narrow { @apply mx-auto w-full max-w-xl px-4 py-6 sm:py-8; }
+  .money { font-variant-numeric: tabular-nums; }
+}
+
+.leaflet-container { font: inherit; z-index: 0; }
+.price-pin { @apply bg-leaf rounded-full border-2 border-white px-2 py-0.5 text-center text-xs font-bold whitespace-nowrap text-white shadow-md; position: absolute; transform: translate(-50%, -50%); }
+.price-pin.is-active { @apply bg-sun text-ink; }
+.house-pin { @apply bg-leaf rounded-full border-4 border-white shadow-lg; }
+
+@media print {
+  .no-print, header, nav, footer { display: none !important; }
+  html { background: white; }
+}
