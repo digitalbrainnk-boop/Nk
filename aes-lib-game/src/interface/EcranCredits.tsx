@@ -22,7 +22,8 @@ const BIBLIOTHEQUES = [
   { nom: 'ara3d (Ara 3D Gen)', licence: 'MIT', role: 'fabrication des personnages réalistes' },
   { nom: 'Données MakeHuman (Data Collection AB, J. Palmius, J. Hauquier)', licence: 'CC0', role: 'corps, visages, vêtements et cheveux des personnages' },
   { nom: 'CMU Graphics Lab Motion Capture Database', licence: 'utilisation libre', role: 'animations des personnages (capture de mouvement)' },
-  { nom: 'meshoptimizer (Arseny Kapoulkine)', licence: 'MIT', role: 'allègement des personnages pour téléphone' },
+  { nom: 'meshoptimizer (Arseny Kapoulkine)', licence: 'MIT', role: 'allègement des personnages, blindés et motos pour téléphone' },
+  { nom: 'Natural Earth', licence: 'domaine public', role: 'cartes de l’Afrique et de l’AES dans l’intro' },
   { nom: 'Photos de terrain du Burkina Faso (fournies par l’auteur du jeu)', licence: 'avec autorisation', role: 'sol de latérite, gravillons et goudron' },
   { nom: 'Capacitor', licence: 'MIT', role: 'application Android (APK)' },
   { nom: '@capacitor/app', licence: 'MIT', role: 'bouton « Fermer le jeu » de l’APK' },
@@ -51,12 +52,17 @@ export function EcranCredits() {
           </div>
         </div>
         <p className="petit">
-          Conception, programmation, illustrations des soldats, emblème, icônes, musique et effets sonores : créations originales réalisées pour ce jeu. La musique
-          (djembé, balafon, kora) et les sons sont générés en direct par le téléphone : aucun enregistrement externe.
+          Conception, programmation, illustrations des soldats, emblème et icônes : créations originales réalisées pour ce jeu. Pendant les missions, la musique
+          (djembé, balafon, kora) et les sons d’armes sont générés en direct par le téléphone.
         </p>
         <p className="petit">
-          Image du menu principal fournie par le créateur du jeu. Motos, animaux domestiques, portails peints, coffres, avion de transport et missiles : modèles
-          originaux construits pour ce jeu (aucun véhicule ou appareil réel reproduit).
+          Intro et menu : musique « Patrie Debout », voix off, bruitages, images de l’intro, fond animé du menu (tiré de l’image fournie par le créateur du jeu),
+          blindés et motos 3D réalistes : créés pour ce jeu avec des outils d’intelligence artificielle, puis retouchés et allégés pour le téléphone. Aucune
+          marque, aucun logo et aucune personne réelle n’y figurent. Cartes de l’intro : données Natural Earth (domaine public).
+        </p>
+        <p className="petit">
+          Animaux domestiques, portails peints, coffres, avion de transport, missiles et pick-up ennemis : modèles originaux construits pour ce jeu (aucun
+          véhicule ou appareil réel reproduit).
         </p>
         <p className="petit texte-2">
           Le capitaine Ibrahim Traoré peut être choisi comme commandant à la radio : c’est une fiction, sans image ni voix de lui ; il ne donne que des consignes

@@ -186,7 +186,7 @@ export function EcranCod({ titre, parent = 'menu', droite, children }: { titre: 
     <div
       className="ecran-cod"
       style={{
-        backgroundImage: 'linear-gradient(90deg, rgba(5,7,9,0.95) 0%, rgba(5,7,9,0.8) 60%, rgba(5,7,9,0.92) 100%), url(./assets/menu/accueil-petit.webp)',
+        backgroundImage: 'linear-gradient(90deg, rgba(5,7,9,0.95) 0%, rgba(5,7,9,0.8) 60%, rgba(5,7,9,0.92) 100%), url(./assets/menu/fond-petit.webp)',
       }}
     >
       <header className="cod-entete">

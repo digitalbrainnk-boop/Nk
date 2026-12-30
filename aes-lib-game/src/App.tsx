@@ -23,12 +23,33 @@ import { FournisseurJoueur, useJoueur } from './interface/joueur';
 import { MiseAJour } from './interface/MiseAJour';
 import { naviguer, useRoute } from './interface/navigation';
 import { arreterMusique, demarrerMusique } from './sons/musique';
+import { introAuto } from './intro/scenario';
 
 // La carte (d3, données géographiques) n'est chargée qu'à la demande.
 const EcranCarte = lazy(() => import('./carte/EcranCarte'));
 const EcranPlanVille = lazy(() => import('./carte/EcranPlanVille'));
 // Le moteur 3D (Three.js) aussi : il n'est téléchargé qu'au premier combat.
 const EcranCombat = lazy(() => import('./combat/EcranCombat'));
+// L'intro (viseur, titre, voix off) : un petit morceau à part.
+const EcranIntro = lazy(() => import('./intro/EcranIntro'));
+
+/** L'intro se lance au démarrage, sauf si le joueur l'a désactivée (ou pour les tests : ?sansintro). */
+function introAuDemarrage(): boolean {
+  if (typeof window === 'undefined') return false;
+  const q = window.location.search;
+  if (q.includes('sansintro') || q.includes('debug')) return false;
+  return introAuto();
+}
+
+/** Revoir l'intro depuis les réglages. */
+function RevoirIntro() {
+  const { sauvegarde } = useJoueur();
+  return (
+    <Suspense fallback={<div className="chargement">Chargement…</div>}>
+      <EcranIntro onFin={() => naviguer('menu', undefined, true)} reglages={sauvegarde.reglages} garderMusique />
+    </Suspense>
+  );
+}
 
 /** Écrans de combat : pas de musique de menu. */
 export const ROUTES_COMBAT = ['mission', 'rapide-jeu', 'entrainement'];
@@ -103,17 +124,20 @@ function Routeur() {
       return <Combat key={route.param} genre="rapide" param={route.param} />;
     case 'entrainement':
       return <Combat key="entrainement" genre="entrainement" />;
+    case 'intro':
+      return <RevoirIntro />;
     default:
       return <EcranMenu />;
   }
 }
 
-/** Lance la musique des menus après le premier geste (règle des navigateurs). */
+/** Musique des menus : tout de suite si le téléphone le permet, sinon au premier toucher. */
 function Musique() {
   const { sauvegarde } = useJoueur();
-  const combat = ROUTES_COMBAT.includes(useRoute().nom);
+  const route = useRoute().nom;
+  const combat = ROUTES_COMBAT.includes(route);
   const volume = combat || sauvegarde.reglages.muet ? 0 : sauvegarde.reglages.volumeMusique;
-  const [geste, setGeste] = useState(false);
+  const [geste, setGeste] = useState(true);
   useEffect(() => {
     if (geste) return;
     const ok = () => setGeste(true);
@@ -121,12 +145,15 @@ function Musique() {
     return () => window.removeEventListener('pointerdown', ok);
   }, [geste]);
   useEffect(() => {
-    if (!geste) return;
-    if (volume > 0) demarrerMusique();
-    else arreterMusique();
-  }, [geste, volume]);
+    if (!geste || route === 'intro') return;
+    if (volume > 0) {
+      void demarrerMusique().then((ok) => {
+        if (!ok) setGeste(false);
+      });
+    } else arreterMusique();
+  }, [geste, volume, route]);
   useEffect(() => {
-    const pause = () => (document.visibilityState === 'hidden' ? arreterMusique() : geste && volume > 0 && demarrerMusique());
+    const pause = () => (document.visibilityState === 'hidden' ? arreterMusique() : geste && volume > 0 && void demarrerMusique());
     document.addEventListener('visibilitychange', pause);
     return () => {
       document.removeEventListener('visibilitychange', pause);
@@ -138,6 +165,7 @@ function Musique() {
 
 export function App() {
   const [compte, setCompte] = useState<Compte | null>(() => compteActif());
+  const [intro, setIntro] = useState(introAuDemarrage);
   const [toast, setToast] = useState<string | null>(null);
   const minuterie = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -155,6 +183,14 @@ export function App() {
   }, []);
 
   const sauvegarde = useMemo(() => (compte ? chargerSauvegarde(compte.id) : null), [compte]);
+
+  if (intro) {
+    return (
+      <Suspense fallback={<div className="chargement">AES LIB GAME</div>}>
+        <EcranIntro onFin={() => setIntro(false)} reglages={sauvegarde?.reglages ?? null} garderMusique={!!sauvegarde && !sauvegarde.reglages.muet} />
+      </Suspense>
+    );
+  }
 
   return (
     <>

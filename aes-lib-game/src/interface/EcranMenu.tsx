@@ -1,34 +1,32 @@
-// Menu principal façon jeu de tir mobile : l'image d'accueil fournie par le
-// joueur, avec de vrais boutons posés exactement sur ceux dessinés dans
-// l'image (Jouer, Classement, Paramètres, Aide, Quitter, son), un bandeau
-// joueur (grade, argent, diamants) et une barre d'onglets en bas.
-import { useState, type CSSProperties, type ReactNode } from 'react';
+// Menu principal façon jeu de tir mobile : la scène de l'image d'accueil du
+// joueur, animée en vidéo (explosions, tirs, drapeaux qui flottent, hélicoptère
+// et drones), le logo AES LIB GAME, de vrais boutons (Jouer, Classement,
+// Paramètres, Aide, Quitter, son), un bandeau joueur (grade, argent, diamants)
+// et une barre d'onglets en bas. En graphismes « Bas », l'image reste fixe.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useJoueur } from './joueur';
 import { naviguer } from './navigation';
 import { Insigne, Modale } from './Composants';
-import { IconeArmurerie, IconeBoutique, IconeCarte, IconeCredits, IconeDiamant, IconeEscouade, IconeLivre, IconePiece, IconeProfil } from './Icones';
+import {
+  IconeAide,
+  IconeArmurerie,
+  IconeBoutique,
+  IconeCarte,
+  IconeCredits,
+  IconeDiamant,
+  IconeEscouade,
+  IconeJouer,
+  IconeLivre,
+  IconePiece,
+  IconeProfil,
+  IconeReglages,
+  IconeSon,
+  IconeSortie,
+  IconeTrophee,
+} from './Icones';
 import { avancementGrade, gradePourXp } from '../comptes/grades';
 import { reglerSons, sonClic } from '../sons/audio';
 import { arreterMusique } from '../sons/musique';
-
-/** Taille de l'image d'accueil (pixels) : les zones des boutons y sont mesurées. */
-const L = 1672;
-const H = 941;
-const zone = (x0: number, y0: number, x1: number, y1: number): CSSProperties => ({
-  left: `${(x0 / L) * 100}%`,
-  top: `${(y0 / H) * 100}%`,
-  width: `${((x1 - x0) / L) * 100}%`,
-  height: `${((y1 - y0) / H) * 100}%`,
-});
-
-const ZONES = {
-  jouer: zone(1287, 497, 1650, 583),
-  classement: zone(1281, 602, 1633, 667),
-  parametres: zone(1281, 677, 1633, 742),
-  aide: zone(1281, 752, 1633, 817),
-  quitter: zone(1281, 827, 1633, 893),
-  son: zone(1566, 18, 1648, 96),
-};
 
 const natif = () => !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 
@@ -47,11 +45,52 @@ function Onglet({ nom, icone, vers }: { nom: string; icone: ReactNode; vers: str
   );
 }
 
+/** Vidéo de fond en boucle ; si elle ne peut pas jouer, l'image fixe reste affichée. */
+function FondAnime({ anime }: { anime: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [panne, setPanne] = useState(false);
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !anime) return;
+    v.muted = true;
+    void v.play().catch(() => undefined);
+    const vis = () => (document.visibilityState === 'hidden' ? v.pause() : void v.play().catch(() => undefined));
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [anime]);
+  if (!anime || panne) return <img className="accueil-video" src="./assets/menu/fond.webp" alt="" aria-hidden="true" draggable={false} />;
+  return (
+    <video
+      ref={video}
+      className="accueil-video"
+      src="./assets/menu/fond.mp4"
+      poster="./assets/menu/fond.webp"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      aria-hidden="true"
+      onError={() => setPanne(true)}
+    />
+  );
+}
+
+/** Braises qui montent devant la scène (quelques points, très léger). */
+const BRAISES = Array.from({ length: 14 }, (_, i) => ({
+  gauche: (i * 37) % 100,
+  retard: -((i * 1.37) % 7),
+  duree: 6 + ((i * 2.3) % 5),
+  taille: 2 + (i % 3),
+}));
+
 export function EcranMenu() {
   const { compte, sauvegarde, modifier, deconnexion } = useJoueur();
   const [quitter, setQuitter] = useState(false);
   const grade = gradePourXp(sauvegarde.xp);
   const muet = sauvegarde.reglages.muet;
+  const anime = sauvegarde.reglages.graphismes !== 'bas';
   const eco = sauvegarde.economie;
 
   const aller = (vers: string) => () => {
@@ -68,24 +107,52 @@ export function EcranMenu() {
 
   return (
     <div className="accueil">
-      <div className="accueil-flou" aria-hidden="true" style={{ backgroundImage: 'url(./assets/menu/accueil-flou.webp)' }} />
       <div className="accueil-scene">
-        <img className="accueil-image" src="./assets/menu/accueil.webp" alt="AES Lib Game : soldats du Burkina Faso, du Mali et du Niger, blindés, hélicoptère, drones et monument de l'AES" draggable={false} />
+        <FondAnime anime={anime} />
+        <div className="accueil-ombre" aria-hidden="true" />
+        {anime ? (
+          <div className="accueil-braises" aria-hidden="true">
+            {BRAISES.map((b, i) => (
+              <i key={i} style={{ left: `${b.gauche}%`, animationDelay: `${b.retard}s`, animationDuration: `${b.duree}s`, width: b.taille, height: b.taille }} />
+            ))}
+          </div>
+        ) : null}
+        <div className="accueil-logo">
+          <img src="./assets/intro/logo.webp" alt="AES LIB GAME" draggable={false} />
+          <div className="accueil-logo-reflet" aria-hidden="true" style={{ WebkitMaskImage: 'url(./assets/intro/logo.webp)', maskImage: 'url(./assets/intro/logo.webp)' }} />
+        </div>
 
-        <button className="accueil-zone jouer" style={ZONES.jouer} aria-label="Jouer" onClick={aller('jouer')} />
-        <button className="accueil-zone" style={ZONES.classement} aria-label="Classement" onClick={aller('classement')} />
-        <button className="accueil-zone" style={ZONES.parametres} aria-label="Paramètres" onClick={aller('reglages')} />
-        <button className="accueil-zone" style={ZONES.aide} aria-label="Aide" onClick={aller('aide')} />
-        <button
-          className="accueil-zone quitter"
-          style={ZONES.quitter}
-          aria-label="Quitter"
-          onClick={() => {
-            sonClic();
-            setQuitter(true);
-          }}
-        />
-        <button className={`accueil-zone son ${muet ? 'muet' : ''}`} style={ZONES.son} aria-label={muet ? 'Activer le son' : 'Couper le son'} aria-pressed={muet} onClick={basculerSon} />
+        <nav className="accueil-menu" aria-label="Menu principal">
+          <button className="accueil-bouton jouer" onClick={aller('jouer')}>
+            <IconeJouer />
+            <span>Jouer</span>
+          </button>
+          <button className="accueil-bouton" onClick={aller('classement')}>
+            <IconeTrophee />
+            <span>Classement</span>
+          </button>
+          <button className="accueil-bouton" onClick={aller('reglages')}>
+            <IconeReglages />
+            <span>Paramètres</span>
+          </button>
+          <button className="accueil-bouton" onClick={aller('aide')}>
+            <IconeAide />
+            <span>Aide</span>
+          </button>
+          <button
+            className="accueil-bouton quitter"
+            onClick={() => {
+              sonClic();
+              setQuitter(true);
+            }}
+          >
+            <IconeSortie />
+            <span>Quitter</span>
+          </button>
+        </nav>
+        <button className={`accueil-son ${muet ? 'muet' : ''}`} aria-label={muet ? 'Activer le son' : 'Couper le son'} aria-pressed={muet} onClick={basculerSon}>
+          <IconeSon muet={muet} />
+        </button>
 
         <div className="accueil-joueur">
           <button className="accueil-profil" onClick={aller('profil')} aria-label={`Profil de ${compte.pseudo}`}>

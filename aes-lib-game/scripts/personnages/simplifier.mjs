@@ -12,6 +12,7 @@ const [entree, sortie, viseTxt, retirerTxt = '', modeTxt = ''] = process.argv.sl
 const libre = modeTxt === 'libre';
 const vise = Number(viseTxt);
 const retirer = new Set(retirerTxt.split(',').filter(Boolean));
+const PRESERVER = new Set(['Skin', 'Eyes', 'Eyebrows']);
 
 const b = readFileSync(entree);
 const lj = b.readUInt32LE(12);
@@ -36,14 +37,18 @@ await MeshoptSimplifier.ready;
 const maillage = j.meshes[0];
 maillage.primitives = maillage.primitives.filter((p) => !retirer.has(j.materials[p.material].name));
 const total = maillage.primitives.reduce((s, p) => s + j.accessors[p.indices].count / 3, 0);
-const ratio = Math.min(1, vise / total);
+// les parties gardées entières sont prises sur le budget : le reste (vêtements…) est simplifié d'autant
+const garde = libre ? 0 : maillage.primitives.reduce((s, p) => s + (PRESERVER.has(j.materials[p.material].name) ? j.accessors[p.indices].count / 3 : 0), 0);
+const ratio = Math.min(1, Math.max(0.05, (vise - garde) / Math.max(1, total - garde)));
 const morceaux = [];
 let apres = 0;
 for (const p of maillage.primitives) {
   const idx = Uint32Array.from(lire(p.indices));
   const pos = lire(p.attributes.POSITION);
   const n = idx.length / 3;
-  const cible = Math.max(Math.min(n, 60), Math.round(n * ratio)) * 3;
+  // visage, yeux et sourcils gardés entiers de près (peu de triangles, mais c'est ce que l'on regarde)
+  const garder = !libre && PRESERVER.has(j.materials[p.material].name);
+  const cible = garder ? idx.length : Math.max(Math.min(n, 60), Math.round(n * ratio)) * 3;
   let res = idx;
   if (cible < idx.length) {
     // erreur tolérée : 1,5 % de la taille du personnage ; bords des vêtements verrouillés (pas de trous)

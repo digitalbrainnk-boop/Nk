@@ -36,6 +36,7 @@ import { modeleArmeSol, reglerObservateur, type VariantePersonnage } from './per
 import { Coffre, contenuCoffre, creerArmeSimple, creerCaisseMunitions, creerChargeurs, tirerRarete } from './objets';
 import { Animal, MAX_ANIMAUX } from './animaux';
 import { Moto } from './moto';
+import { creerVehiculeReel, ENCOMBREMENT, type ModeleVehicule } from './vehiculesReels';
 import { CaisseParachute, CibleFrappe, creerAvionCargo, Missile, SOUTIENS, type TypeSoutien } from './soutiens';
 import type { CoffreRamasse, RareteCoffre } from './mission';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
@@ -1754,6 +1755,32 @@ export class Moteur {
     return pris;
   }
 
+  /** Un ou deux véhicules de l'armée (blindé, pick-up 6 roues) garés dans un espace dégagé près du départ. */
+  private placerBlindes(depart: Point3, ombres: boolean) {
+    const types: ModeleVehicule[] = ['blinde', 'blinde_camo', 'pickup6'].sort(() => Math.random() - 0.5) as ModeleVehicule[];
+    const points = this.pointsDegages((x, z) => {
+      const d = Math.hypot(x - depart.x, z - depart.z);
+      return d > 9 && d < 30;
+    }, 4.4);
+    const pris = this.tirerPoints(points, 2, 12);
+    for (const [i, p] of pris.entries()) {
+      const nom = types[i];
+      const g = creerVehiculeReel(nom, ombres);
+      if (!g) return;
+      const dim = ENCOMBREMENT[nom];
+      // aligné sur les rues (nord-sud ou est-ouest), nez tourné vers le départ, léger désordre
+      const versDepart = Math.atan2(-(depart.x - p.x), -(depart.z - p.z));
+      const yaw = Math.round(versDepart / (Math.PI / 2)) * (Math.PI / 2);
+      g.position.copy(p);
+      g.rotation.y = yaw + (Math.random() - 0.5) * 0.12;
+      this.scene.add(g);
+      const travers = Math.abs(Math.sin(yaw)) > 0.5;
+      const lx = (travers ? dim.L : dim.l) / 2;
+      const lz = (travers ? dim.l : dim.L) / 2;
+      this.monde.ajouterBoite({ x0: p.x - lx, y0: p.y, z0: p.z - lz, x1: p.x + lx, y1: p.y + dim.h, z1: p.z + lz, genre: 'mur', actif: true });
+    }
+  }
+
   /** Coffres surprise, caisses de munitions, motos garées et animaux domestiques. */
   private placerObjetsMonde(depart: Point3) {
     const g = this.o.graphismes;
@@ -1820,12 +1847,15 @@ export class Moteur {
         });
       }
     }
-    // motos garées
+    // blindés et pick-up de l'armée garés près du départ (couvert, décor réaliste)
+    if (!this.mission.entrainement) this.placerBlindes(depart, ombres);
+    // motos garées : la première est une moto militaire, les autres des 125 des villes ou des motos de police
     const places = [...this.constructeur.placesMotos].slice(0, 1).concat([...this.constructeur.placesMotos].slice(1).sort(() => Math.random() - 0.5).slice(0, 3));
-    for (const p of places) {
+    for (const [i, p] of places.entries()) {
       const y = this.monde.hauteurSol(p.x, p.z, 0.5);
       if (!this.monde.libre(p.x, y, p.z, 0.5, 1)) continue;
-      const m = new Moto(p.x, y, p.z, p.yaw, ombres);
+      const modele: ModeleVehicule = i === 0 ? 'moto_militaire' : Math.random() < 0.3 ? 'moto_police' : 'moto_civile';
+      const m = new Moto(p.x, y, p.z, p.yaw, ombres, modele);
       m.garer(this.monde);
       this.scene.add(m.groupe);
       this.motos.push(m);

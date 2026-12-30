@@ -111,7 +111,7 @@ def lin_vers_srgb(c):
 
 
 def taille_case(nom, image, repete, src):
-    """Taille d'une case de l'atlas (512 x 512 par personnage : mémoire modeste sur téléphone)."""
+    """Taille d'une case pour un atlas de 512 x 512 (doublée dans l'atlas HD de 1024 x 1024)."""
     if image is None:
         return 8
     if nom == 'Skin':
@@ -195,12 +195,13 @@ def personnage(entrees, dossier, nom, teinte):
         return res
 
     liste = sorted(cases.values(), key=lambda c: -c['taille'])
-    W = H = 512
+    # atlas HD de 1024 (visages et peau nets de près) ; la version 512 en est la réduction exacte
+    W = H = 1024
     echelle = 1.0
     while True:
         for c in liste:
-            c['s'] = max(8, int(c['taille'] * echelle) // 4 * 4)
-            c['pad'] = 4 if c['s'] > 8 else 2
+            c['s'] = max(16, int(c['taille'] * 2 * echelle) // 8 * 8)
+            c['pad'] = 8 if c['s'] > 16 else 4
         if ranger(liste, W, H):
             break
         echelle *= 0.9
@@ -225,7 +226,8 @@ def personnage(entrees, dossier, nom, teinte):
     a_alpha = any(c['alpha'] for c in liste)
     if not a_alpha:
         im = im.convert('RGB')
-    im.save(f'{dossier}/{nom}.webp', quality=80, method=6)
+    im.save(f'{dossier}/{nom}_hd.webp', quality=82, method=6)
+    im.resize((W // 2, H // 2), Image.LANCZOS).save(f'{dossier}/{nom}.webp', quality=80, method=6)
 
     ordre = {id(c): i for i, c in enumerate(liste)}
     e = Ecrivain()
@@ -248,6 +250,8 @@ def personnage(entrees, dossier, nom, teinte):
             cellule[v, 0] = ordre[id(c)]
             cellule[v, 1] = 1 if c['repete'] else 0
             cellule[v, 2] = 1 if c['teinte'] else 0
+            # matière : 1 = peau (diffusion sous la surface, léger brillant), 2 = yeux (humides)
+            cellule[v, 3] = 1 if c['nom'] == 'Skin' else 2 if c['nom'] in ('Eyes', 'Cornea', 'Eye_occlusion') else 0
         indices = renum[tous].astype(np.uint16 if len(utilises) < 65536 else np.uint32)
         w = pd[utilises]
         w = w / np.maximum(w.sum(1, keepdims=True), 1e-6)

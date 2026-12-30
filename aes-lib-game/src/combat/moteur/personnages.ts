@@ -121,6 +121,12 @@ const etat: {
 
 export const personnagesPrets = () => etat.pret;
 
+/**
+ * Atlas 1024 (visage, peau et yeux nets de près) : tous les personnages en qualité élevée,
+ * seulement les soldats de l'escouade (vus de près) en qualité moyenne, aucun en qualité basse.
+ */
+const atlasHD = (v: VariantePersonnage, q: 'bas' | 'moyen' | 'eleve') => q === 'eleve' || (q === 'moyen' && v.startsWith('soldat_'));
+
 const base = () => (import.meta.env?.BASE_URL ?? '/') + 'personnages/';
 
 /** Charge une fois les personnages, leurs images, les armes et les animations. */
@@ -140,7 +146,7 @@ export function prechargerPersonnages(qualite: 'bas' | 'moyen' | 'eleve'): Promi
       const [anims, armes, ...persos] = await Promise.all([
         chargeur.loadAsync(base() + 'animations.glb'),
         chargeur.loadAsync(base() + 'armes.glb'),
-        ...VARIANTES.map((v) => Promise.all([chargeur.loadAsync(base() + v + '.glb'), tex.loadAsync(base() + v + '.webp')])),
+        ...VARIANTES.map((v) => Promise.all([chargeur.loadAsync(base() + v + '.glb'), tex.loadAsync(base() + v + (atlasHD(v, qualite) ? '_hd' : '') + '.webp')])),
       ]);
       const hanchesAnim = anims.scene.getObjectByName('Hips')?.position.y ?? 1;
       armes.scene.traverse((o) => {
@@ -168,7 +174,7 @@ function gabarit(gltf: GLTF, atlas: Texture, anims: GLTF, hanchesAnim: number): 
   atlas.flipY = false;
   atlas.colorSpace = SRGBColorSpace;
   atlas.minFilter = LinearMipmapLinearFilter;
-  atlas.anisotropy = 2;
+  atlas.anisotropy = atlas.image && (atlas.image as { width?: number }).width! > 600 ? 4 : 2;
   const maillages: SkinnedMesh[] = [];
   gltf.scene.traverse((o) => {
     if (o instanceof SkinnedMesh) maillages.push(o);
@@ -230,13 +236,15 @@ attribute vec4 cellule;
 uniform vec4 cellules[32];
 varying vec4 vCase;
 varying vec2 vUvBrut;
-varying vec2 vModes;`,
+varying vec2 vModes;
+varying float vMatiere;`,
       )
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
 vCase = cellules[int(cellule.x + 0.5)];
 vModes = cellule.yz;
+vMatiere = cellule.w;
 vUvBrut = uv;`,
       );
     s.fragmentShader = s.fragmentShader
@@ -246,6 +254,7 @@ vUvBrut = uv;`,
 varying vec4 vCase;
 varying vec2 vUvBrut;
 varying vec2 vModes;
+varying float vMatiere;
 uniform vec3 tenue0;
 uniform vec3 tenue1;
 uniform vec3 tenue2;`,
@@ -263,7 +272,26 @@ uniform vec3 tenue2;`,
     cc = mix(cc, tenue0, smoothstep(0.32, 0.45, l));
     texel.rgb = cc;
   }
+  // yeux : le blanc de l'œil n'est jamais blanc pur (sinon regard « exorbité »)
+  if (vMatiere > 1.5) texel.rgb *= vec3(0.74, 0.7, 0.68);
   diffuseColor *= texel;
+}`,
+      )
+      // peau : brillant doux ; yeux : humides
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+if (vMatiere > 1.5) roughnessFactor = 0.18;
+else if (vMatiere > 0.5) roughnessFactor = 0.5;`,
+      )
+      // peau : lumière diffusée sous la surface (ombres chaudes, pas grises) et léger reflet rasant
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+if (vMatiere > 0.5 && vMatiere < 1.5) {
+  float rasant = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.45, 0.22, 0.13) * 0.2;
+  reflectedLight.directSpecular += vec3(0.9, 0.78, 0.66) * rasant * 0.05;
 }`,
       );
   };

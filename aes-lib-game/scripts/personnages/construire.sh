@@ -10,7 +10,8 @@ TRAVAIL="$1"
 A="$OUTILS_ARA3D/node_modules/.bin/ara3d"
 SORTIE="$JEU/public/personnages"
 mkdir -p "$TRAVAIL/brut" "$TRAVAIL/x" "$TRAVAIL/simpl" "$SORTIE"
-RETIRER="Skin details,Briefs,Teeth,Tongue"
+# lunettes de soleil retirées : verres trop simplifiés (triangles noirs)
+RETIRER="Skin details,Briefs,Teeth,Tongue,Aviators frame,Aviators lenses,Sunglasses frame,Sunglasses lenses"
 for f in "$ICI"/variantes/*.json; do
   n=$(basename "$f" .json)
   rm -rf "$TRAVAIL/brut/$n" "$TRAVAIL/x/$n"

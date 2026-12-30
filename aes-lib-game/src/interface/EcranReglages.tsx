@@ -5,6 +5,8 @@ import { DISPOSITION_DEFAUT, type BoutonCombat, type Graphismes, type Reglages }
 import { Ecran, Section } from './Composants';
 import { useJoueur } from './joueur';
 import { reglerSons, sonClic, sonDeblocage, sonRadio, vibrer } from '../sons/audio';
+import { introAuto, reglerIntroAuto } from '../intro/scenario';
+import { naviguer } from './navigation';
 
 const NOMS_BOUTONS: Record<BoutonCombat, string> = {
   tirer: 'Tirer',
@@ -124,6 +126,7 @@ export function EcranReglages() {
   const { sauvegarde, modifier, notifier } = useJoueur();
   const r = sauvegarde.reglages;
   const changer = (p: Partial<Reglages>) => modifier((s) => ({ ...s, reglages: { ...s.reglages, ...p } }));
+  const [intro, setIntro] = useState(introAuto);
 
   return (
     <Ecran titre="Réglages">
@@ -172,7 +175,7 @@ export function EcranReglages() {
         <div className="colonne">
           <Curseur
             id="volume-musique"
-            label="Musique (djembé, balafon, kora)"
+            label="Musique (orchestre, djembé, balafon)"
             valeur={Math.round(r.volumeMusique * 100)}
             min={0}
             max={100}
@@ -205,6 +208,36 @@ export function EcranReglages() {
             </button>
           </div>
         </div>
+      </Section>
+
+      <Section titre="Intro">
+        <div className="ligne">
+          <label className="espace" htmlFor="intro-auto" style={{ fontWeight: 700 }}>
+            Intro au démarrage (viseur, titre, voix off)
+          </label>
+          <input
+            id="intro-auto"
+            type="checkbox"
+            className="interrupteur"
+            checked={intro}
+            onChange={(e) => {
+              sonClic();
+              reglerIntroAuto(e.target.checked);
+              setIntro(e.target.checked);
+            }}
+          />
+        </div>
+        <button
+          className="bouton plein"
+          style={{ marginTop: 8 }}
+          onClick={() => {
+            sonClic();
+            naviguer('intro');
+          }}
+        >
+          Revoir l'intro
+        </button>
+        <p className="tres-petit texte-2">Ce réglage vaut pour tous les comptes de ce téléphone. Pendant l'intro, « Passer » l'arrête à tout moment.</p>
       </Section>
 
       <Section titre="Vibrations">

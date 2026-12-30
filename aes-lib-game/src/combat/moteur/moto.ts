@@ -1,4 +1,5 @@
-// Moto pilotable (petite 125 cm³ de rue, modèle original) : cadre, réservoir,
+// Moto pilotable : modèle réaliste (tout-terrain militaire, police ou 125 des villes)
+// quand il est chargé ; sinon petite 125 cm³ dessinée pièce par pièce : cadre, réservoir,
 // selle, fourche qui braque, roues à rayons qui tournent, pot d'échappement,
 // porte-bagages avec un bidon jaune. Conduite : joystick avant/arrière = gaz
 // et frein, gauche/droite = direction ; la moto penche dans les virages.
@@ -18,6 +19,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Boite, Monde } from './monde';
+import { creerVehiculeReel, type ModeleVehicule } from './vehiculesReels';
 
 type Piece = [BufferGeometry, Matrix4, number];
 
@@ -205,13 +207,25 @@ export class Moto {
   private angleRoues = 0;
   pilotee = false;
   boite: Boite | null = null;
+  /** Modèle réaliste utilisé (absent : moto dessinée). */
+  modele?: ModeleVehicule;
 
-  constructor(x: number, y: number, z: number, yaw: number, ombres: boolean) {
-    const p = construire(PEINTURES[Math.floor(Math.random() * PEINTURES.length)], ombres);
-    this.fourche = p.fourche;
-    this.roueAv = p.roueAv;
-    this.roueAr = p.roueAr;
-    this.corps.add(p.chassis, p.fourche, p.roueAr);
+  constructor(x: number, y: number, z: number, yaw: number, ombres: boolean, modele?: ModeleVehicule) {
+    // modèle réaliste (militaire, police ou 125 des villes) s'il est chargé, sinon moto dessinée pièce par pièce
+    const reel = modele ? creerVehiculeReel(modele, ombres) : null;
+    if (reel) {
+      this.modele = modele;
+      this.fourche = new Group();
+      this.roueAv = new Group();
+      this.roueAr = new Group();
+      this.corps.add(reel);
+    } else {
+      const p = construire(PEINTURES[Math.floor(Math.random() * PEINTURES.length)], ombres);
+      this.fourche = p.fourche;
+      this.roueAv = p.roueAv;
+      this.roueAr = p.roueAr;
+      this.corps.add(p.chassis, p.fourche, p.roueAr);
+    }
     this.groupe.add(this.corps);
     this.pos.set(x, y, z);
     this.yaw = yaw;

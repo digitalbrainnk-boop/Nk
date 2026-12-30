@@ -1,7 +1,130 @@
-// Musique des menus, composée et jouée en direct par le téléphone :
-// djembé (tons graves et claqués), balafon (notes boisées) et kora
-// (cordes pincées), sur une gamme pentatonique. Création originale.
+// Musique des menus et de l'intro : « Patrie Debout », morceau orchestral
+// original (cuivres, cordes, djembé, tambour d'aisselle, balafon), rangé dans
+// le jeu (assets/audio/musique-menu.mp3) et joué en boucle.
+// Si le fichier ne peut pas être lu, le téléphone joue à la place une
+// musique composée en direct (djembé, balafon, kora sur gamme pentatonique).
 import { contexteAudio, volumeMusiqueActuel } from './audio';
+
+const FICHIER = './assets/audio/musique-menu.mp3';
+/** Volume de base du morceau (il est déjà fort et mixé). */
+const NIVEAU = 0.55;
+
+let piste: HTMLAudioElement | null = null;
+let pisteEnPanne = false;
+/** Multiplicateur temporaire (voix off de l'intro par-dessus la musique). */
+let attenuation = 1;
+let fondu: ReturnType<typeof setInterval> | null = null;
+
+function lirePiste(): HTMLAudioElement | null {
+  if (pisteEnPanne || typeof Audio === 'undefined') return null;
+  if (!piste) {
+    piste = new Audio(FICHIER);
+    piste.loop = true;
+    piste.preload = 'auto';
+    piste.addEventListener('error', () => {
+      pisteEnPanne = true;
+      piste = null;
+    });
+  }
+  return piste;
+}
+
+const volumeVoulu = () => Math.max(0, Math.min(1, NIVEAU * volumeMusiqueActuel() * attenuation));
+
+function arreterFondu() {
+  if (fondu) clearInterval(fondu);
+  fondu = null;
+}
+
+/** Amène doucement le volume de la piste vers sa valeur voulue. */
+function ajusterVolume(duree = 0.6) {
+  const p = piste;
+  if (!p) return;
+  arreterFondu();
+  const cible = volumeVoulu();
+  const depart = p.volume;
+  const pas = Math.max(1, Math.round((duree * 1000) / 40));
+  let i = 0;
+  fondu = setInterval(() => {
+    i++;
+    p.volume = Math.max(0, Math.min(1, depart + ((cible - depart) * i) / pas));
+    if (i >= pas) arreterFondu();
+  }, 40);
+}
+
+/** Atténue (voix off) ou rétablit la musique : 1 = normal. */
+export function attenuerMusique(facteur: number, duree = 0.6) {
+  attenuation = facteur;
+  if (piste && !piste.paused) ajusterVolume(duree);
+  if (sortie) sortie.gain.setTargetAtTime(0.5 * volumeMusiqueActuel() * attenuation, sortie.context.currentTime, duree / 3);
+}
+
+/**
+ * Lance la musique (sans effet si elle joue déjà ; le volume suit les réglages).
+ * `depuis` : position de départ en secondes (`recaler` : même si elle joue déjà).
+ * Renvoie false si le navigateur
+ * refuse le son tant que le joueur n'a pas touché l'écran.
+ */
+export async function demarrerMusique(depuis?: number, recaler = false): Promise<boolean> {
+  if (volumeMusiqueActuel() <= 0) return true;
+  const p = lirePiste();
+  if (!p) {
+    demarrerSynthe();
+    return true;
+  }
+  if (!p.paused) {
+    if (recaler && depuis !== undefined) {
+      try {
+        p.currentTime = depuis;
+      } catch {
+        /* position impossible : on continue */
+      }
+    }
+    ajusterVolume();
+    return true;
+  }
+  if (depuis !== undefined) {
+    try {
+      p.currentTime = depuis;
+    } catch {
+      /* pas encore chargée : elle partira du début */
+    }
+  }
+  p.volume = 0;
+  try {
+    await p.play();
+    ajusterVolume(1.2);
+    return true;
+  } catch (e) {
+    if ((e as DOMException)?.name === 'NotAllowedError') return false;
+    pisteEnPanne = true;
+    piste = null;
+    demarrerSynthe();
+    return true;
+  }
+}
+
+export function arreterMusique(duree = 0.5) {
+  arreterSynthe();
+  const p = piste;
+  if (!p || p.paused) return;
+  arreterFondu();
+  const depart = p.volume;
+  const pas = Math.max(1, Math.round((duree * 1000) / 40));
+  let i = 0;
+  fondu = setInterval(() => {
+    i++;
+    p.volume = Math.max(0, depart * (1 - i / pas));
+    if (i >= pas) {
+      arreterFondu();
+      p.pause();
+    }
+  }, 40);
+}
+
+export const musiqueEnCours = () => (!!piste && !piste.paused) || minuterie !== null;
+
+// ---------- musique de secours, composée en direct ----------
 
 const TEMPO = 96;
 const TEMPS = 60 / TEMPO / 2; // croches
@@ -77,17 +200,17 @@ function jouerPas(c: AudioContext, t: number, i: number) {
   }
 }
 
-export function demarrerMusique() {
+function demarrerSynthe() {
   const c = contexteAudio();
   if (!c || minuterie || volumeMusiqueActuel() <= 0) return;
   sortie = c.createGain();
-  sortie.gain.value = 0.5 * volumeMusiqueActuel();
+  sortie.gain.value = 0.5 * volumeMusiqueActuel() * attenuation;
   sortie.connect(c.destination);
   prochain = c.currentTime + 0.1;
   pas = 0;
   minuterie = setInterval(() => {
     if (!sortie) return;
-    sortie.gain.value = 0.5 * volumeMusiqueActuel();
+    sortie.gain.value = 0.5 * volumeMusiqueActuel() * attenuation;
     while (prochain < c.currentTime + 0.25) {
       jouerPas(c, prochain, pas++);
       prochain += TEMPS;
@@ -95,7 +218,7 @@ export function demarrerMusique() {
   }, 60);
 }
 
-export function arreterMusique() {
+function arreterSynthe() {
   if (minuterie) clearInterval(minuterie);
   minuterie = null;
   if (sortie) {
@@ -105,5 +228,3 @@ export function arreterMusique() {
   }
   sortie = null;
 }
-
-export const musiqueEnCours = () => minuterie !== null;
