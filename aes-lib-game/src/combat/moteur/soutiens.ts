@@ -19,9 +19,9 @@ import {
 export type TypeSoutien = 'missiles' | 'largage' | 'renforts';
 
 export const SOUTIENS: { id: TypeSoutien; nom: string; recharge: number; description: string }[] = [
-  { id: 'missiles', nom: 'Frappe de missiles', recharge: 90, description: 'Trois missiles sur le point visé, 4 s après l’appel. Refusée si des civils ou vos soldats sont trop près.' },
+  { id: 'missiles', nom: 'Frappe aérienne', recharge: 90, description: 'Un avion de chasse passe et tire trois missiles sur le point visé, 4 s après l’appel. Refusée si des civils ou vos soldats sont trop près.' },
   { id: 'largage', nom: 'Largage (avion cargo)', recharge: 60, description: 'Un avion de transport largue une caisse : munitions, grenades et soins.' },
-  { id: 'renforts', nom: 'Renforts de la base', recharge: 120, description: 'Deux soldats de la base vous rejoignent.' },
+  { id: 'renforts', nom: 'Renforts de la base', recharge: 120, description: 'Un blindé de la base amène deux soldats. Vous pouvez ensuite monter à sa tourelle.' },
 ];
 
 /** Cercle rouge clignotant au sol et colonne lumineuse : zone de la frappe. */
@@ -64,6 +64,7 @@ export class Missile {
   constructor(
     readonly cible: Vector3,
     readonly duree: number,
+    depart?: Vector3,
   ) {
     const corps = new Mesh(new CylinderGeometry(0.12, 0.12, 1.8, 10), new MeshStandardMaterial({ color: 0x8a8e88, metalness: 0.6, roughness: 0.4 }));
     const nez = new Mesh(new ConeGeometry(0.12, 0.4, 10), corps.material);
@@ -75,7 +76,7 @@ export class Missile {
     traine.position.y = 8.5;
     this.groupe.add(corps, nez, flamme, traine);
     // arrive de haut, avec un angle, depuis le sud-ouest
-    this.depart = cible.clone().add(new Vector3(-35 + Math.random() * 10, 140, 30 + Math.random() * 10));
+    this.depart = depart?.clone() ?? cible.clone().add(new Vector3(-35 + Math.random() * 10, 140, 30 + Math.random() * 10));
     // orienter l'axe -y du missile vers la cible
     const dir = cible.clone().sub(this.depart).normalize();
     this.groupe.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), dir);
@@ -216,4 +217,60 @@ export class CaisseParachute {
     }
     return true;
   }
+}
+
+/** Avion de chasse biréacteur générique (si le modèle réaliste n'est pas chargé) : avant vers -z. */
+export function creerChasseurSimple(): Group {
+  const coque = new MeshStandardMaterial({ color: 0x7d858c, metalness: 0.5, roughness: 0.45 });
+  const sombre = new MeshStandardMaterial({ color: 0x3a3f44, metalness: 0.5, roughness: 0.5 });
+  const vitre = new MeshStandardMaterial({ color: 0x1c2a30, metalness: 0.9, roughness: 0.1 });
+  const g = new Group();
+  const fuselage = new Mesh(new CylinderGeometry(0.9, 1.1, 14, 12), coque);
+  fuselage.rotation.x = Math.PI / 2;
+  g.add(fuselage);
+  const nez = new Mesh(new ConeGeometry(0.9, 3.5, 12), coque);
+  nez.rotation.x = -Math.PI / 2;
+  nez.position.z = -8.7;
+  g.add(nez);
+  const verriere = new Mesh(new SphereGeometry(0.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), vitre);
+  verriere.scale.set(1, 0.8, 2.4);
+  verriere.position.set(0, 0.75, -4.8);
+  g.add(verriere);
+  // ailes en flèche, empennages, tuyères
+  for (const sx of [-1, 1]) {
+    const aile = new Mesh(new BoxGeometry(5.6, 0.18, 3.2), coque);
+    aile.position.set(sx * 3.4, -0.1, 0.8);
+    aile.rotation.y = sx * 0.45;
+    g.add(aile);
+    const derive = new Mesh(new BoxGeometry(0.15, 2.4, 2.2), coque);
+    derive.position.set(sx * 0.9, 1.5, 5.6);
+    derive.rotation.z = sx * 0.3;
+    g.add(derive);
+    const stab = new Mesh(new BoxGeometry(2.4, 0.12, 1.6), coque);
+    stab.position.set(sx * 1.9, 0, 6.2);
+    g.add(stab);
+    const tuyere = new Mesh(new CylinderGeometry(0.5, 0.45, 1.2, 12, 1, true), sombre);
+    tuyere.rotation.x = Math.PI / 2;
+    tuyere.position.set(sx * 0.5, 0, 7.4);
+    g.add(tuyere);
+    // missiles sous les ailes
+    const missile = new Mesh(new CylinderGeometry(0.11, 0.11, 2.6, 8), sombre);
+    missile.rotation.x = Math.PI / 2;
+    missile.position.set(sx * 3.2, -0.45, 0.6);
+    g.add(missile);
+  }
+  return g;
+}
+
+/** Flammes de postcombustion derrière un avion (deux cônes lumineux). */
+export function creerPostcombustion(ecart: number, zArriere: number): Group {
+  const g = new Group();
+  const m = new MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false });
+  for (const sx of [-1, 1]) {
+    const f = new Mesh(new ConeGeometry(0.45, 3.2, 10, 1, true), m);
+    f.rotation.x = -Math.PI / 2;
+    f.position.set(sx * ecart, 0, zArriere + 1.6);
+    g.add(f);
+  }
+  return g;
 }

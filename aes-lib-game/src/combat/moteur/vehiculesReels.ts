@@ -1,11 +1,12 @@
 // Blindés et motos réalistes (modèles 3D texturés, allégés pour le téléphone) :
 // blindé de patrouille, blindé camouflé, pick-up blindé 6 roues, moto tout-terrain militaire,
-// moto de police et moto 125 cm³ des villes. Modèles génériques : aucune marque ni aucun logo.
+// moto de police, moto 125 cm³ des villes et avion de chasse (appel de frappe).
+// Modèles génériques : aucune marque, aucun logo, aucune cocarde.
 import { DoubleSide, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type BufferGeometry, type Material, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type ModeleVehicule = 'blinde' | 'blinde_camo' | 'pickup6' | 'moto_militaire' | 'moto_police' | 'moto_civile';
-export const MODELES_VEHICULES: ModeleVehicule[] = ['blinde', 'blinde_camo', 'pickup6', 'moto_militaire', 'moto_police', 'moto_civile'];
+export type ModeleVehicule = 'blinde' | 'blinde_camo' | 'pickup6' | 'moto_militaire' | 'moto_police' | 'moto_civile' | 'avion_chasse';
+export const MODELES_VEHICULES: ModeleVehicule[] = ['blinde', 'blinde_camo', 'pickup6', 'moto_militaire', 'moto_police', 'moto_civile', 'avion_chasse'];
 
 /** Encombrement au sol (m) : largeur x, hauteur de caisse, longueur z (avant vers -z). */
 export const ENCOMBREMENT: Record<ModeleVehicule, { l: number; h: number; L: number }> = {
@@ -15,6 +16,7 @@ export const ENCOMBREMENT: Record<ModeleVehicule, { l: number; h: number; L: num
   moto_militaire: { l: 0.7, h: 1.0, L: 2.1 },
   moto_police: { l: 0.8, h: 1.0, L: 2.15 },
   moto_civile: { l: 0.7, h: 1.0, L: 2.0 },
+  avion_chasse: { l: 14.3, h: 4.0, L: 17 },
 };
 
 const etat: { enCours: Promise<boolean> | null; qualite: string; modeles: Map<ModeleVehicule, { geometrie: BufferGeometry; materiau: Material }> } = {
@@ -24,6 +26,37 @@ const etat: { enCours: Promise<boolean> | null; qualite: string; modeles: Map<Mo
 };
 
 const base = () => (import.meta.env?.BASE_URL ?? '/') + 'vehicules/';
+
+/**
+ * Charge un modèle allégé (GLB géométrie seule) et ses images webp à côté :
+ * couleur, relief (_n) et métal-rugosité (_mr). Qualité basse : couleur seule.
+ */
+export async function chargerModeleTexture(dossier: string, nom: string, qualite: 'bas' | 'moyen' | 'eleve'): Promise<{ geometrie: BufferGeometry; materiau: Material }> {
+  const chargeur = new GLTFLoader();
+  const tex = new TextureLoader();
+  const image = async (url: string, couleur: boolean): Promise<Texture> => {
+    const t = await tex.loadAsync(url);
+    t.flipY = false;
+    if (couleur) t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  const [gltf, couleur, ...autres] = await Promise.all([
+    chargeur.loadAsync(dossier + nom + '.glb'),
+    image(dossier + nom + '.webp', true),
+    ...(qualite === 'bas' ? [] : [image(dossier + nom + '_n.webp', false), image(dossier + nom + '_mr.webp', false)]),
+  ]);
+  let geometrie: BufferGeometry | null = null;
+  gltf.scene.traverse((o) => {
+    if (o instanceof Mesh) geometrie = o.geometry as BufferGeometry;
+  });
+  if (!geometrie) throw new Error('maillage absent : ' + nom);
+  const materiau =
+    qualite === 'bas'
+      ? new MeshLambertMaterial({ map: couleur, side: DoubleSide })
+      : new MeshStandardMaterial({ map: couleur, normalMap: autres[0], roughnessMap: autres[1], metalnessMap: autres[1], side: DoubleSide });
+  return { geometrie: geometrie as BufferGeometry, materiau };
+}
 
 /** Charge une fois les six modèles et leurs images (couleur, relief, métal et rugosité). */
 export function prechargerVehicules(qualite: 'bas' | 'moyen' | 'eleve'): Promise<boolean> {
@@ -36,34 +69,7 @@ export function prechargerVehicules(qualite: 'bas' | 'moyen' | 'eleve'): Promise
   if (etat.enCours) return etat.enCours;
   etat.enCours = (async () => {
     try {
-      const chargeur = new GLTFLoader();
-      const tex = new TextureLoader();
-      const image = async (url: string, couleur: boolean): Promise<Texture> => {
-        const t = await tex.loadAsync(url);
-        t.flipY = false;
-        if (couleur) t.colorSpace = SRGBColorSpace;
-        t.anisotropy = 4;
-        return t;
-      };
-      const charges = await Promise.all(
-        MODELES_VEHICULES.map(async (nom) => {
-          const [gltf, couleur, ...autres] = await Promise.all([
-            chargeur.loadAsync(base() + nom + '.glb'),
-            image(base() + nom + '.webp', true),
-            ...(qualite === 'bas' ? [] : [image(base() + nom + '_n.webp', false), image(base() + nom + '_mr.webp', false)]),
-          ]);
-          let geometrie: BufferGeometry | null = null;
-          gltf.scene.traverse((o) => {
-            if (o instanceof Mesh) geometrie = o.geometry as BufferGeometry;
-          });
-          if (!geometrie) throw new Error('maillage absent : ' + nom);
-          const materiau =
-            qualite === 'bas'
-              ? new MeshLambertMaterial({ map: couleur, side: DoubleSide })
-              : new MeshStandardMaterial({ map: couleur, normalMap: autres[0], roughnessMap: autres[1], metalnessMap: autres[1], side: DoubleSide });
-          return [nom, { geometrie: geometrie as BufferGeometry, materiau }] as const;
-        }),
-      );
+      const charges = await Promise.all(MODELES_VEHICULES.map(async (nom) => [nom, await chargerModeleTexture(base(), nom, qualite)] as const));
       for (const [nom, m] of charges) etat.modeles.set(nom, m);
       return true;
     } catch (e) {

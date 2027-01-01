@@ -20,6 +20,8 @@ export interface Entrees {
   competence: boolean;
   interagir: boolean;
   changerArme: boolean;
+  /** Déployer ou reprendre le bouclier balistique (touche B). */
+  bouclier: boolean;
   pause: boolean;
   ordre: Ordre | null;
   /** Appel de soutien demandé (touches 7, 8, 9 ou menu SOUTIEN). */
@@ -29,7 +31,7 @@ export interface Entrees {
 }
 
 export function entreesVides(): Entrees {
-  return { deplX: 0, deplY: 0, regardX: 0, regardY: 0, tir: false, visee: false, sprint: false, accroupir: false, recharger: false, grenade: false, competence: false, interagir: false, changerArme: false, pause: false, ordre: null, soutien: null, clavier: false };
+  return { deplX: 0, deplY: 0, regardX: 0, regardY: 0, tir: false, visee: false, sprint: false, accroupir: false, recharger: false, grenade: false, competence: false, interagir: false, changerArme: false, bouclier: false, pause: false, ordre: null, soutien: null, clavier: false };
 }
 
 export class Controles {
@@ -189,6 +191,9 @@ export class Controles {
       case 'KeyG':
         this.e.grenade = true;
         break;
+      case 'KeyB':
+        this.e.bouclier = true;
+        break;
       case 'KeyQ':
       case 'KeyF':
         this.e.competence = true;
@@ -246,7 +251,7 @@ export class Controles {
   forcerVisee(v: boolean) {
     this.visee = v;
   }
-  appui(action: 'recharger' | 'grenade' | 'competence' | 'interagir' | 'changerArme' | 'accroupir' | 'pause') {
+  appui(action: 'recharger' | 'grenade' | 'competence' | 'interagir' | 'changerArme' | 'accroupir' | 'bouclier' | 'pause') {
     this.e[action] = true;
   }
   donnerOrdre(o: Ordre) {
@@ -264,7 +269,7 @@ export class Controles {
     const s = this.sensibilite();
     const copie = { ...this.e, regardX: this.e.regardX * s, regardY: this.e.regardY * s };
     this.e.regardX = this.e.regardY = 0;
-    this.e.accroupir = this.e.recharger = this.e.grenade = this.e.competence = this.e.interagir = this.e.changerArme = this.e.pause = false;
+    this.e.accroupir = this.e.recharger = this.e.grenade = this.e.competence = this.e.interagir = this.e.changerArme = this.e.bouclier = this.e.pause = false;
     this.e.ordre = null;
     this.e.soutien = null;
     return copie;

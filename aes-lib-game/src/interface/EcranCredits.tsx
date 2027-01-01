@@ -57,12 +57,15 @@ export function EcranCredits() {
         </p>
         <p className="petit">
           Intro et menu : musique « Patrie Debout », voix off, bruitages, images de l’intro, fond animé du menu (tiré de l’image fournie par le créateur du jeu),
-          blindés et motos 3D réalistes : créés pour ce jeu avec des outils d’intelligence artificielle, puis retouchés et allégés pour le téléphone. Aucune
-          marque, aucun logo et aucune personne réelle n’y figurent. Cartes de l’intro : données Natural Earth (domaine public).
+          blindés et motos 3D réalistes, armes 3D (fusil, fusil à pompe, fusil de précision, mitrailleuse, pistolet, lance-roquettes), avion de chasse de la
+          frappe aérienne et image de la base au repos : créés pour ce jeu avec des outils d’intelligence artificielle, puis retouchés et allégés pour le
+          téléphone. Ce sont des modèles génériques : aucune marque, aucun logo, aucun insigne national sur l’avion et aucune personne réelle n’y figurent.
+          Cartes de l’intro : données Natural Earth (domaine public).
         </p>
         <p className="petit">
-          Animaux domestiques, portails peints, coffres, avion de transport, missiles et pick-up ennemis : modèles originaux construits pour ce jeu (aucun
-          véhicule ou appareil réel reproduit).
+          Animaux domestiques, portails peints, coffres, avion de transport, missiles, pick-up ennemis, mitrailleuse lourde sur trépied, sacs de sable,
+          bouclier balistique et mobilier des maisons (frigo, lit, armoire, table et plats) : modèles originaux construits pour ce jeu (aucun véhicule ou
+          appareil réel reproduit). Musique de fête de la base (djembé, balafon) : générée en direct par le téléphone.
         </p>
         <p className="petit texte-2">
           Le capitaine Ibrahim Traoré peut être choisi comme commandant à la radio : c’est une fiction, sans image ni voix de lui ; il ne donne que des consignes

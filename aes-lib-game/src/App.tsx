@@ -12,6 +12,7 @@ import { EcranJouer } from './interface/EcranJouer';
 import { EcranClassement } from './interface/EcranClassement';
 import { EcranAide } from './interface/EcranAide';
 import { EcranBoutique } from './interface/EcranBoutique';
+import { EcranRepos } from './base/EcranRepos';
 import { EcranBurkina } from './interface/EcranBurkina';
 import { EcranArmurerie } from './interface/EcranArmurerie';
 import { EcranReglages } from './interface/EcranReglages';
@@ -100,6 +101,8 @@ function Routeur() {
       return <EcranAide />;
     case 'boutique':
       return <EcranBoutique />;
+    case 'repos':
+      return <EcranRepos />;
     case 'burkina':
       return <EcranBurkina />;
     case 'escouade':

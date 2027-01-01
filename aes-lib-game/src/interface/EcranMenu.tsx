@@ -46,7 +46,7 @@ function Onglet({ nom, icone, vers }: { nom: string; icone: ReactNode; vers: str
 }
 
 /** Vidéo de fond en boucle ; si elle ne peut pas jouer, l'image fixe reste affichée. */
-function FondAnime({ anime }: { anime: boolean }) {
+export function FondAnime({ anime }: { anime: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [panne, setPanne] = useState(false);
   useEffect(() => {
@@ -78,7 +78,7 @@ function FondAnime({ anime }: { anime: boolean }) {
 }
 
 /** Braises qui montent devant la scène (quelques points, très léger). */
-const BRAISES = Array.from({ length: 14 }, (_, i) => ({
+export const BRAISES = Array.from({ length: 14 }, (_, i) => ({
   gauche: (i * 37) % 100,
   retard: -((i * 1.37) % 7),
   duree: 6 + ((i * 2.3) % 5),

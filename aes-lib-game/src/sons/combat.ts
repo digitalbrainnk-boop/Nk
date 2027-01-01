@@ -83,6 +83,8 @@ const PROFILS: Record<string, { freq: number; duree: number; grave: number; gain
   'fusil-pompe': { freq: 1100, duree: 0.32, grave: 80, gain: 0.8 },
   sniper: { freq: 2300, duree: 0.45, grave: 70, gain: 0.85 },
   mitrailleuse: { freq: 1600, duree: 0.17, grave: 100, gain: 0.55 },
+  /** Mitrailleuse lourde de tourelle : plus grave, plus longue. */
+  lourde: { freq: 1050, duree: 0.3, grave: 62, gain: 0.82 },
   'lance-roquettes': { freq: 700, duree: 0.6, grave: 60, gain: 0.6 },
   ennemi: { freq: 1500, duree: 0.15, grave: 110, gain: 0.45 },
 };
@@ -253,6 +255,43 @@ export function sonSifflement(s: Spatial = {}) {
 }
 
 /** Avion de transport qui passe au-dessus (grondement qui enfle puis s'éloigne). */
+/** Passage d'un avion de chasse : grondement qui enfle, sifflement des réacteurs, puis s'éloigne. */
+export function sonChasseur(duree = 6) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.9 * volumeEffetsActuel(), t + duree * 0.5);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+  g.connect(sortie!);
+  const src = c.createBufferSource();
+  src.buffer = bruitBlanc;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(500, t);
+  f.frequency.exponentialRampToValueAtTime(2600, t + duree * 0.5);
+  f.frequency.exponentialRampToValueAtTime(350, t + duree);
+  src.connect(f).connect(g);
+  src.start(t);
+  src.stop(t + duree + 0.1);
+  // sifflement des turbines (effet Doppler : aigu puis grave)
+  const o = c.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(1500, t);
+  o.frequency.linearRampToValueAtTime(1250, t + duree * 0.5);
+  o.frequency.linearRampToValueAtTime(700, t + duree);
+  const og = c.createGain();
+  og.gain.value = 0.025;
+  const of = c.createBiquadFilter();
+  of.type = 'bandpass';
+  of.frequency.value = 1200;
+  o.connect(of).connect(og).connect(g);
+  o.start(t);
+  o.stop(t + duree + 0.1);
+}
+
 export function sonAvion(duree = 7) {
   const c = prepare();
   if (!c) return;
@@ -383,4 +422,41 @@ export function sonAnimal(espece: 'chevre' | 'mouton' | 'poule' | 'ane' | 'vache
     vibrato(520, 480, 0.35, 8, 'sawtooth', 0.32);
     vibrato(180, 160, 0.45, 6, 'sawtooth', 0.32, 0.38);
   } else vibrato(130, 110, 1.1, 5, 'sawtooth', 0.35);
+}
+
+/** Porte de réfrigérateur : décollement du joint, puis léger ronronnement du moteur. */
+export function sonFrigo(ouvre: boolean) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.4);
+  if (ouvre) {
+    bruit(c, d, t, 0.07, 700, 'lowpass', 0.5, 0.7, 5);
+    ton(c, d, t + 0.05, 95, 92, 0.9, 0.06, 'sawtooth');
+  } else {
+    bruit(c, d, t, 0.09, 380, 'lowpass', 0.8, 0.7, 6);
+    ton(c, d, t, 70, 45, 0.12, 0.25);
+  }
+}
+
+/** Manger ou boire : bouchées ou gorgées. */
+export function sonManger(boire: boolean) {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.35);
+  for (let i = 0; i < 3; i++) {
+    const ti = t + i * 0.32;
+    if (boire) ton(c, d, ti, 260, 140, 0.16, 0.35);
+    else bruit(c, d, ti, 0.08, 1800 + Math.random() * 600, 'bandpass', 0.5, 2.5, 4);
+  }
+}
+
+/** Froissement de tissu (se changer, se coucher). */
+export function sonTissu() {
+  const c = prepare();
+  if (!c) return;
+  const t = c.currentTime;
+  const d = bus(c, {}, 0.35);
+  for (let i = 0; i < 4; i++) bruit(c, d, t + i * 0.14, 0.12, 2600 + Math.random() * 1500, 'bandpass', 0.35, 1.2, 2);
 }

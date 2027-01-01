@@ -23,6 +23,7 @@ import { echelleSurface, materiau, materiauTouffe, type Qualite, type Surface } 
 import { creerVegetation, type ArbrePlace, type EspeceArbre } from './arbres';
 import { dessinerPickup } from './modelesDetail';
 import { amenagerCour, battant, maillagesPeints, poserBattants, type BattantEnAttente, type DecorsPeints, type EspeceAnimal } from './cours';
+import { meublerMaison, type Meuble } from './interieurs';
 
 export interface Palette {
   sol: number[];
@@ -130,6 +131,10 @@ export class Constructeur {
   readonly zonesAnimaux: { x: number; z: number; r: number; especes: EspeceAnimal[] }[] = [];
   /** Motos garées (pilotables). */
   readonly placesMotos: { x: number; z: number; yaw: number }[] = [];
+  /** Mobilier des maisons avec lequel on peut agir (frigo, lit, armoire, table). */
+  readonly meubles: Meuble[] = [];
+  /** Nombre de maisons meublées (limité pour le téléphone). */
+  private maisonsMeublees = 0;
 
   constructor(
     readonly limites: Limites,
@@ -345,6 +350,18 @@ export class Constructeur {
         this.mur(xm, z0 + ep, xm, z1 - ep, 0, h, 0.2, c, [porte((z1 - z0) / 2 - ep, 1.2)]);
       }
     });
+    // mobilier intérieur (la plupart des maisons, dans la limite de 20 par carte)
+    if (this.maisonsMeublees < 20 && this.alea() < 0.8) {
+      const portes = (opts.portes ?? []).map((q) => {
+        const long = q.cote === 'n' || q.cote === 's' ? x1 - x0 : z1 - z0;
+        return { cote: q.cote, centre: Math.max(1, Math.min(long - 1, q.pos * long)) };
+      });
+      const m = meublerMaison(this, x0, z0, x1, z1, portes, !!opts.cloison);
+      if (m.length) {
+        this.maisonsMeublees++;
+        this.meubles.push(...m);
+      }
+    }
     // auvent en tôle au-dessus d'une porte (fréquent devant les maisons)
     const p = (opts.portes ?? [])[0];
     if (p && this.alea() < 0.55) {

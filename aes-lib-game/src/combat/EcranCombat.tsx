@@ -17,8 +17,11 @@ import { Moteur, type EtatHUD } from './moteur/moteur';
 import { prechargerTextures } from './moteur/materiaux';
 import { prechargerPersonnages } from './moteur/personnages';
 import { prechargerVehicules } from './moteur/vehiculesReels';
+import { prechargerArmes } from './moteur/armesReelles';
 import type { ResultatCombat } from './moteur/mission';
 import { HUD } from './HUD';
+import { estDebloque, TENUES } from './armes';
+import { preparerRepos } from '../base/passage';
 import { appliquerResultat, type Issue } from './resultat';
 import { briefingDe, genreDe, missionJouable, adresseMission, type ModeCombat } from './modes';
 import { creerMission } from './fabrique';
@@ -95,7 +98,7 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
       try {
         const s = derniere.current;
         // textures réalistes (sol, murs, écorces…) chargées une seule fois
-        await Promise.all([prechargerTextures(s.reglages.graphismes), prechargerPersonnages(s.reglages.graphismes), prechargerVehicules(s.reglages.graphismes)]);
+        await Promise.all([prechargerTextures(s.reglages.graphismes), prechargerPersonnages(s.reglages.graphismes), prechargerVehicules(s.reglages.graphismes), prechargerArmes(s.reglages.graphismes)]);
         if (annule || !canvas.current || !zone.current) return;
         m = new Moteur({
           canvas: canvas.current!,
@@ -114,7 +117,12 @@ export default function EcranCombat({ mode }: { mode: ModeCombat }) {
           debug,
           ameliorations: s.economie.ameliorations,
           commandant: s.commandant,
+          tenuesDispo: TENUES.filter((t) => estDebloque(t, s.xp, s.economie.achats)).map((t) => t.id),
+          surTenue: (id) => modifier((x) => ({ ...x, armurerie: { ...x.armurerie, tenue: id } })),
+          forme: s.forme,
         });
+        // la forme du repos ne sert qu'une fois
+        if (s.forme > 0) modifier((x) => ({ ...x, forme: 0 }));
         m.apercu();
         setMoteur(m);
       } catch (e) {
@@ -392,6 +400,21 @@ function Bilan({ bilan, mode, titre, onRejouer, onQuitter }: { bilan: { r: Resul
   const liberee = issue.evenements.some((e) => e.type === 'ville-liberee');
   const paysDrapeau = mode.genre === 'campagne' ? infoVille(mode.ville).pays.id : mode.genre === 'rapide' ? mode.config.pays : 'bf';
   const suite = mode.genre === 'campagne' && r.succes && mode.phase === 'phase1' && missionJouable(mode.ville, 'phase2');
+  // après une victoire : soirée de repos à la base, puis on reprend où le bilan menait
+  const allerAuRepos = () => {
+    sonClic();
+    preparerRepos(
+      { titre, eliminations: r.eliminations, captures: r.captures, precision: n.precisionPourcent, etoiles: n.etoiles, xp: issue.xp, duree: r.duree, villeLiberee: liberee },
+      suite
+        ? { nom: 'mission', param: adresseMission(mode.ville, 'phase2') }
+        : mode.genre === 'campagne'
+          ? { nom: 'campagne', param: infoVille(mode.ville).pays.id }
+          : mode.genre === 'rapide'
+            ? { nom: 'rapide' }
+            : { nom: 'menu' },
+    );
+    naviguer('repos', undefined, true);
+  };
 
   return (
     <div className="combat-voile">
@@ -448,18 +471,23 @@ function Bilan({ bilan, mode, titre, onRejouer, onQuitter }: { bilan: { r: Resul
           </p>
         ))}
         <div className="ligne" style={{ marginTop: 10 }}>
+          {r.succes && mode.genre !== 'entrainement' ? (
+            <button className="bouton principal" onClick={allerAuRepos}>
+              Repos à la base
+            </button>
+          ) : null}
           {suite ? (
-            <button className="bouton principal" onClick={() => naviguer('mission', adresseMission(mode.ville, 'phase2'), true)}>
+            <button className="bouton" onClick={() => naviguer('mission', adresseMission(mode.ville, 'phase2'), true)}>
               Phase 2 : {infoVille(mode.ville).ville.missions.phase2.titre}
             </button>
           ) : null}
           {mode.genre === 'campagne' && r.succes && !suite ? (
-            <button className="bouton principal" onClick={() => naviguer('campagne', infoVille(mode.ville).pays.id, true)}>
+            <button className="bouton" onClick={() => naviguer('campagne', infoVille(mode.ville).pays.id, true)}>
               Campagne
             </button>
           ) : null}
           {mode.genre === 'rapide' ? (
-            <button className="bouton principal" onClick={() => naviguer('rapide', undefined, true)}>
+            <button className={`bouton ${r.succes ? '' : 'principal'}`} onClick={() => naviguer('rapide', undefined, true)}>
               Nouvelle opération
             </button>
           ) : null}

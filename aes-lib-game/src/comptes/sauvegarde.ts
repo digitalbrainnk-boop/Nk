@@ -54,6 +54,8 @@ export interface Sauvegarde {
   economie: Economie;
   /** Qui dirige les missions à la radio. */
   commandant: Commandant;
+  /** Forme gagnée au repos à la base (0 à 100), utilisée au début de la mission suivante. */
+  forme: number;
 }
 
 export function economieParDefaut(): Economie {
@@ -107,6 +109,7 @@ export function sauvegardeParDefaut(): Sauvegarde {
     tutorielFait: false,
     economie: economieParDefaut(),
     commandant: 'qg',
+    forme: 0,
   };
 }
 
@@ -247,6 +250,7 @@ export function validerSauvegarde(brut: unknown): Sauvegarde {
     tutorielFait: brut.tutorielFait === true,
     economie: validerEconomie(brut.economie),
     commandant: texte(brut.commandant, ['qg', 'traore'], 'qg') as Commandant,
+    forme: Math.round(nombre(brut.forme, 0, 0, 100)),
   };
 }
 

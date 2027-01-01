@@ -4,6 +4,7 @@ import {
   ACESFilmicToneMapping,
   CanvasTexture,
   PCFShadowMap,
+  BoxGeometry,
   Group,
   HemisphereLight,
   DirectionalLight,
@@ -18,6 +19,7 @@ import {
   Vector3,
   WebGLRenderer,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   type Object3D,
 } from 'three';
 import { Agent, type Bruit, type ContexteIA, type EvenementAgent, type TypeAgent } from './agents';
@@ -36,14 +38,18 @@ import { modeleArmeSol, reglerObservateur, type VariantePersonnage } from './per
 import { Coffre, contenuCoffre, creerArmeSimple, creerCaisseMunitions, creerChargeurs, tirerRarete } from './objets';
 import { Animal, MAX_ANIMAUX } from './animaux';
 import { Moto } from './moto';
-import { creerVehiculeReel, ENCOMBREMENT, type ModeleVehicule } from './vehiculesReels';
-import { CaisseParachute, CibleFrappe, creerAvionCargo, Missile, SOUTIENS, type TypeSoutien } from './soutiens';
+import { creerVehiculeReel, vehiculeDisponible, type ModeleVehicule } from './vehiculesReels';
+import { BOUCLIER, creerBouclier } from './bouclier';
+import { creerArmeSol } from './armesReelles';
+import type { Boite } from './monde';
+import { creerVueMitrailleuseLourde, MITRAILLEUSE_LOURDE, VehiculeArme, type TypeVehiculeArme } from './vehiculeArme';
+import { CaisseParachute, CibleFrappe, creerAvionCargo, creerChasseurSimple, creerPostcombustion, Missile, SOUTIENS, type TypeSoutien } from './soutiens';
 import type { CoffreRamasse, RareteCoffre } from './mission';
 import { DIFFICULTES, UNITES, type ReglageDifficulte } from '../../ennemis/unites';
 import type { Difficulte } from '../../campagne/types';
 import type { Soldat } from '../../escouade/soldats';
 import type { Graphismes } from '../../comptes/sauvegarde';
-import { GRENADES } from '../armes';
+import { GRENADES, TENUES as TENUES_EQUIP } from '../armes';
 import { vibrer } from '../../sons/audio';
 import {
   sonCompetence,
@@ -62,6 +68,10 @@ import {
   sonRamasser,
   sonSifflement,
   sonAvion,
+  sonChasseur,
+  sonFrigo,
+  sonManger,
+  sonTissu,
   sonAppelSoutien,
   demarrerMoto,
   reglerMoto,
@@ -105,13 +115,17 @@ export interface EtatHUD {
   alerteMunitions: 'faible' | 'recharger' | 'plus' | null;
   soutiens: { id: TypeSoutien; nom: string; pret: number; restant: number }[];
   moto: { kmh: number } | null;
+  /** Véhicule armé ou poste de tir servi par le joueur. */
+  vehicule: { nom: string; kmh: number; fixe: boolean; chaleur: number; surchauffe: boolean } | null;
+  /** Bouclier balistique posé au sol. */
+  bouclier: boolean;
   notification: string | null;
   coffres: { ouverts: number; total: number };
 }
 
 /** Ce que montre la carte complète. */
 export interface ElementCarte {
-  type: 'joueur' | 'allie' | 'ennemi' | 'civil' | 'otage' | 'objectif' | 'coffre' | 'munitions' | 'moto' | 'largage' | 'arme';
+  type: 'joueur' | 'allie' | 'ennemi' | 'civil' | 'otage' | 'objectif' | 'coffre' | 'munitions' | 'moto' | 'vehicule' | 'poste' | 'largage' | 'arme';
   x: number;
   z: number;
   yaw?: number;
@@ -148,6 +162,12 @@ export interface OptionsMoteur {
   ameliorations?: Record<string, number>;
   /** Qui dirige la mission à la radio. */
   commandant?: 'qg' | 'traore';
+  /** Tenues débloquées (armoires des maisons : se changer). */
+  tenuesDispo?: string[];
+  /** Le joueur a changé de tenue dans une maison (gardée dans la sauvegarde). */
+  surTenue?: (id: string) => void;
+  /** Forme gagnée au repos à la base (0 à 100) : santé en plus, compétence prête. */
+  forme?: number;
 }
 
 interface ArmeAuSol {
@@ -185,6 +205,10 @@ export interface Interaction {
   libelle: string;
   actif: () => boolean;
   action: () => void;
+  /** Il faut voir l'objet (pas d'action à travers un mur : mobilier des maisons). */
+  vue?: boolean;
+  /** Action secondaire (mobilier) : ne passe jamais devant une action de mission à portée. */
+  secondaire?: boolean;
 }
 
 export interface CibleEntrainement {
@@ -328,6 +352,18 @@ export class Moteur {
   private regardMoto = 0;
   private prochainBruitMoto = 0;
   private interactionDescendre: Interaction | null = null;
+  // véhicules armés (blindés, pick-up) et postes de mitrailleuse
+  readonly vehiculesArmes: VehiculeArme[] = [];
+  private vehicule: VehiculeArme | null = null;
+  private vueLourde = creerVueMitrailleuseLourde(true);
+  private vueLourdePoste = creerVueMitrailleuseLourde(false);
+  private interactionDescendreVehicule: Interaction | null = null;
+  private prochainKlaxon = 0;
+  /** Point de départ de la mission (outils de test). */
+  readonly pointDepart = new Vector3();
+  // bouclier balistique déployé (un seul)
+  private bouclier: { groupe: Group; boites: Boite[]; pos: Vector3 } | null = null;
+  private posBouclier = new Vector3(0, -100, 0);
   private soutienPret: Record<TypeSoutien, number> = { missiles: 25, largage: 15, renforts: 40 };
   private largages: { caisse: CaisseParachute; pos: Vector3; pris: boolean }[] = [];
   private notificationTexte: string | null = null;
@@ -387,6 +423,7 @@ export class Moteur {
     const alea = () => ((graine = (graine * 1664525 + 1013904223) >>> 0) / 4294967296);
     this.constructeur = new Constructeur(this.mission.limites, this.mission.palette, alea);
     const { depart, yaw } = this.mission.construire(this.constructeur);
+    this.pointDepart.set(depart.x, depart.y, depart.z);
     const { maillage, monde, vegetation } = this.constructeur.finaliser(this.mission.espacementNav ?? 1.6, { qualite: g, ombres: g !== 'bas' });
     this.monde = monde;
     if (g !== 'bas') {
@@ -418,7 +455,7 @@ export class Moteur {
       this.armes.push({ def, chargeur: def.chargeur, reserve: def.reserve, vue });
     }
     this.armes[0].vue.groupe.visible = true;
-    this.sceneArme.add(this.groupeArme);
+    this.sceneArme.add(this.groupeArme, this.vueLourde.groupe, this.vueLourdePoste.groupe);
     const r = this.decor.reglage;
     this.sceneArme.add(new HemisphereLight(r.hemiCiel, r.hemiSol, this.decor.hemi.intensity * 1.1));
     const dl = new DirectionalLight(r.soleil, r.intensiteSoleil * 0.75);
@@ -500,6 +537,15 @@ export class Moteur {
       });
     }
     this.competencePrete = 6;
+    // repos à la base : jusqu'à +20 % de santé, compétence prête dès le départ si la forme dépasse 80
+    const forme = Math.max(0, Math.min(100, o.forme ?? 0));
+    if (forme > 0) {
+      const bonus = Math.round(forme / 5);
+      this.joueur.vieMax = Math.round(this.joueur.vieMax * (1 + bonus / 100));
+      this.joueur.vie = this.joueur.vieMax;
+      if (forme >= 80) this.competencePrete = 0;
+      this.notifier(`Reposé à la base : +${bonus} % de santé${forme >= 80 ? ' · compétence prête' : ''}`, 4);
+    }
     this.mission.demarrer(this);
     if (o.commandant === 'traore')
       this.radioFile.unshift({ qui: 'Cne Traoré', texte: 'Ici le capitaine Traoré. Avancez groupés, protégez la population et ne tirez que sur une menace sûre. Bonne mission.', duree: 6 });
@@ -538,6 +584,11 @@ export class Moteur {
   vitesseDebug = 1;
 
   private iteration(dt: number) {
+    if (this.sommeil && !this.enPause) {
+      this.majSommeil();
+      this.rendre();
+      return;
+    }
     if (!this.enPause && !this.fige) for (let k = 0; k < this.vitesseDebug; k++) this.miseAJour(dt);
     this.rendre();
     this.mesurer(dt);
@@ -546,7 +597,7 @@ export class Moteur {
   pause() {
     if (this.enPause || this.finEnvoyee) return;
     this.enPause = true;
-    if (this.moto) reglerMoto(0);
+    if (this.moto || this.vehicule) reglerMoto(0);
     this.controles.relacher();
     if (document.pointerLockElement) document.exitPointerLock?.();
     this.o.surPause();
@@ -568,6 +619,7 @@ export class Moteur {
 
   detruire() {
     cancelAnimationFrame(this.raf);
+    this.sommeil?.voile.remove();
     window.removeEventListener('resize', this.redimensionner);
     document.removeEventListener('visibilitychange', this.surVisibilite);
     this.o.canvas.removeEventListener('webglcontextlost', this.surPerteContexte);
@@ -828,6 +880,7 @@ export class Moteur {
     if (this.chargeJusqua > this.temps) k *= 0.7;
     if (s.joueur) k *= 0.6;
     if (this.mission.entrainement) k *= 0.5;
+    if (this.vehicule) k *= this.vehicule.carac.protection;
     this.joueur.vie -= d * k;
     this.dernierDegat = this.temps;
     const dx = s.pos.x - this.joueur.pos.x;
@@ -980,6 +1033,13 @@ export class Moteur {
       this.majInteractions(e);
       return;
     }
+    if (this.vehicule) {
+      this.majTourelle(dt, e);
+      if (e.ordre) this.donnerOrdre(e.ordre);
+      if (e.grenade && this.grenades > 0 && !this.vehicule.fixe) this.notifier('Descendez du véhicule pour lancer une grenade');
+      this.majInteractions(e);
+      return;
+    }
     const a = this.arme;
     // regard (avec aide à la visée sur écran tactile)
     const fovK = this.camera.fov / 72;
@@ -1066,6 +1126,8 @@ export class Moteur {
     }
     // grenade
     if (e.grenade && this.grenades > 0) this.lancerGrenade();
+    // bouclier balistique : déployer devant soi, ou reprendre
+    if (e.bouclier) this.basculerBouclier();
     // compétence
     if (e.competence) this.activerCompetence();
     // ordres
@@ -1097,11 +1159,13 @@ export class Moteur {
     let bd = Infinity;
     for (const i of this.interactions) {
       if (this.moto && i !== this.interactionDescendre) continue;
+      if (this.vehicule && i !== this.interactionDescendreVehicule) continue;
       if (!i.actif()) continue;
       const d = i.pos.distanceTo(tmp.set(j.pos.x, j.pos.y + 0.8, j.pos.z));
-      if (d < i.rayon && d < bd) {
+      const cle = i.secondaire ? d + 100 : d;
+      if (d < i.rayon && cle < bd && (!i.vue || this.monde.visible(tmp.set(j.pos.x, j.pos.y + j.hauteurYeux, j.pos.z), i.pos, false))) {
         best = i;
-        bd = d;
+        bd = cle;
       }
     }
     this.interactionCourante = best;
@@ -1129,7 +1193,7 @@ export class Moteur {
       let tete = false;
       for (let i = 0; i < def.plombs; i++) {
         const d = this.disperser(avant, disp);
-        const r = this.tirRayon(origine, d, def, i === 0);
+        const r = this.avecBouclierTraversable(() => this.tirRayon(origine, d, def, i === 0));
         if (r.touche) touche = true;
         if (r.tete) tete = true;
       }
@@ -1275,8 +1339,9 @@ export class Moteur {
   }
 
   private boucheMonde(): Vector3 {
-    const v = this.arme.vue.bouche.clone();
-    this.arme.vue.groupe.localToWorld(v);
+    const vue = this.vehicule ? this.vueTourelle : this.arme.vue;
+    const v = vue.bouche.clone();
+    vue.groupe.localToWorld(v);
     // repère de l'arme → repère caméra du monde
     v.applyMatrix4(this.cameraArme.matrixWorldInverse);
     return v.applyMatrix4(this.camera.matrixWorld);
@@ -1539,14 +1604,28 @@ export class Moteur {
       this.moto.yeux(this.camera.position);
       this.camera.rotation.z = this.moto.inclinaison * 0.55;
     }
+    // à la tourelle, le plan proche s'éloigne pour ne pas voir l'intérieur de la tourelle du modèle
+    const proche = this.vehicule && !this.vehicule.fixe && j.vivant ? 0.85 : 0.05;
+    if (this.camera.near !== proche) {
+      this.camera.near = proche;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.vehicule && j.vivant) {
+      const v = this.vehicule;
+      v.yeux(this.camera.position);
+      // vibrations du moteur et de la piste
+      const k = Math.min(1, Math.abs(v.vitesse) / 8);
+      this.camera.position.y += Math.sin(this.temps * 31) * 0.006 * k + Math.sin(this.temps * 7.3) * 0.012 * k;
+      if (this.secousse > 0) this.camera.position.x += (Math.random() - 0.5) * this.secousse * 0.1;
+    }
     if (!j.vivant) {
       this.camera.position.y = j.pos.y + 0.4;
       this.camera.rotation.z = 0.6;
     }
     // champ de vision
-    const def = this.arme.def;
+    const def = this.vehicule ? MITRAILLEUSE_LOURDE : this.arme.def;
     const lunette = this.visee && def.fovVisee < 25;
-    const fov = this.visee ? def.fovVisee : this.controles.e.sprint ? 78 : 72;
+    const fov = this.visee ? def.fovVisee : this.controles.e.sprint && !this.vehicule ? 78 : 72;
     if (Math.abs(this.camera.fov - fov) > 0.1) {
       this.camera.fov += (fov - this.camera.fov) * 0.25;
       this.camera.updateProjectionMatrix();
@@ -1563,8 +1642,11 @@ export class Moteur {
     const g = this.arme.vue.groupe;
     const recul = Math.max(0, 1 - (this.temps - this.dernierTirVisuel) * 12);
     const pistolet = this.arme.def.categorie === 'pistolet';
-    const base = this.visee ? new Vector3(0, -0.062, -0.3) : new Vector3(0.15, -0.15, -0.42);
-    if (pistolet) base.copy(this.visee ? new Vector3(0, -0.045, -0.3) : new Vector3(0.13, -0.12, -0.3));
+    // en visée, l'œil s'aligne sur les organes de visée de l'arme
+    const hausse = this.arme.vue.hausse;
+    const yVisee = hausse !== undefined ? -(hausse + 0.015) : pistolet ? -0.045 : -0.062;
+    const base = this.visee ? new Vector3(0, yVisee, -0.3) : new Vector3(0.15, -0.15, -0.42);
+    if (pistolet) base.copy(this.visee ? new Vector3(0, yVisee, -0.3) : new Vector3(0.13, -0.12, -0.3));
     g.position.lerp(base.add(new Vector3(this.visee ? 0 : bobX, this.visee ? 0 : bobY * 0.6, recul * 0.05)), 0.35);
     let rotX = recul * 0.06;
     if (this.rechargeFin > 0) {
@@ -1573,9 +1655,10 @@ export class Moteur {
     }
     if (this.changementFin > this.temps) g.position.y -= (this.changementFin - this.temps) * 0.8;
     g.rotation.x += (rotX - g.rotation.x) * 0.4;
-    this.groupeArme.visible = !lunette && j.vivant && !this.moto;
+    this.groupeArme.visible = !lunette && j.vivant && !this.moto && !this.vehicule;
+    this.majVueTourelle(j.vivant);
     this.arme.vue.flamme.visible = this.temps - this.dernierTirVisuel < 0.05;
-    this.eclairBouche.intensity = this.arme.vue.flamme.visible ? 5 : 0;
+    this.eclairBouche.intensity = this.arme.vue.flamme.visible || this.vueTourelle.flamme.visible ? 5 : 0;
     // rendu de la scène puis de l'arme (jamais coupée par les murs)
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
@@ -1651,9 +1734,13 @@ export class Moteur {
       fin: this.fin,
       ips: this.ips,
       ralenti: this.ralentiJusqua > this.temps,
-      alerteMunitions: this.barrageJusqua > this.temps || this.moto ? null : a.chargeur === 0 && a.reserve === 0 ? 'plus' : a.chargeur === 0 ? 'recharger' : a.chargeur <= Math.max(1, Math.floor(a.def.chargeur * 0.25)) && this.rechargeFin === 0 ? 'faible' : null,
+      alerteMunitions: this.barrageJusqua > this.temps || this.moto || this.vehicule ? null : a.chargeur === 0 && a.reserve === 0 ? 'plus' : a.chargeur === 0 ? 'recharger' : a.chargeur <= Math.max(1, Math.floor(a.def.chargeur * 0.25)) && this.rechargeFin === 0 ? 'faible' : null,
       soutiens: SOUTIENS.map((x) => ({ id: x.id, nom: x.nom, pret: Math.max(0, Math.min(1, 1 - (this.soutienPret[x.id] - this.temps) / x.recharge)), restant: Math.max(0, Math.ceil(this.soutienPret[x.id] - this.temps)) })),
       moto: this.moto ? { kmh: this.moto.kmh } : null,
+      vehicule: this.vehicule
+        ? { nom: this.vehicule.carac.nom, kmh: this.vehicule.kmh, fixe: this.vehicule.fixe, chaleur: this.vehicule.chaleur, surchauffe: this.vehicule.surchauffe(this.temps) }
+        : null,
+      bouclier: !!this.bouclier,
       notification: this.notificationFin > this.temps ? this.notificationTexte : null,
       coffres: { ouverts: this.coffres.filter((c) => c.c.ouvert).length, total: this.coffres.length },
     });
@@ -1711,6 +1798,8 @@ export class Moteur {
     for (const l of this.largages) if (!l.pris) carre(l.pos.x, l.pos.z, '#7fc45a', 7);
     for (const c of this.coffres) if (!c.c.ouvert && c.pos.distanceTo(j.pos) < 45) carre(c.pos.x, c.pos.z, c.c.rarete === 'or' ? '#ffc93a' : c.c.rarete === 'argent' ? '#d7dde3' : '#c8844c', 6);
     for (const m of this.motos) if (m !== this.moto) point(m.pos.x, m.pos.z, '#4aa8ff', 3);
+    for (const v of this.vehiculesArmes) if (v !== this.vehicule) carre(v.pos.x, v.pos.z, '#4aa8ff', v.fixe ? 5 : 8);
+    if (this.bouclier) point(this.bouclier.pos.x, this.bouclier.pos.z, '#4aa8ff', 3);
     if (this.marqueurPos) point(this.marqueurPos.x, this.marqueurPos.z, '#f0b54a', 4);
     x.restore();
     // le joueur (flèche au centre)
@@ -1756,28 +1845,78 @@ export class Moteur {
   }
 
   /** Un ou deux véhicules de l'armée (blindé, pick-up 6 roues) garés dans un espace dégagé près du départ. */
-  private placerBlindes(depart: Point3, ombres: boolean) {
-    const types: ModeleVehicule[] = ['blinde', 'blinde_camo', 'pickup6'].sort(() => Math.random() - 0.5) as ModeleVehicule[];
+  /** Blindés et pick-up armés garés près du départ, et un poste de mitrailleuse lourde. */
+  private placerVehiculesArmes(depart: Point3, ombres: boolean) {
+    const types = (['blinde', 'blinde_camo', 'pickup6'] as TypeVehiculeArme[])
+      .filter((t) => vehiculeDisponible(t as ModeleVehicule))
+      .sort(() => Math.random() - 0.5);
     const points = this.pointsDegages((x, z) => {
       const d = Math.hypot(x - depart.x, z - depart.z);
       return d > 9 && d < 30;
     }, 4.4);
-    const pris = this.tirerPoints(points, 2, 12);
+    const pris = types.length ? this.tirerPoints(points, 2, 12) : [];
     for (const [i, p] of pris.entries()) {
-      const nom = types[i];
-      const g = creerVehiculeReel(nom, ombres);
-      if (!g) return;
-      const dim = ENCOMBREMENT[nom];
       // aligné sur les rues (nord-sud ou est-ouest), nez tourné vers le départ, léger désordre
       const versDepart = Math.atan2(-(depart.x - p.x), -(depart.z - p.z));
-      const yaw = Math.round(versDepart / (Math.PI / 2)) * (Math.PI / 2);
-      g.position.copy(p);
-      g.rotation.y = yaw + (Math.random() - 0.5) * 0.12;
-      this.scene.add(g);
-      const travers = Math.abs(Math.sin(yaw)) > 0.5;
-      const lx = (travers ? dim.L : dim.l) / 2;
-      const lz = (travers ? dim.l : dim.L) / 2;
-      this.monde.ajouterBoite({ x0: p.x - lx, y0: p.y, z0: p.z - lz, x1: p.x + lx, y1: p.y + dim.h, z1: p.z + lz, genre: 'mur', actif: true });
+      const yaw = Math.round(versDepart / (Math.PI / 2)) * (Math.PI / 2) + (Math.random() - 0.5) * 0.12;
+      this.ajouterVehiculeArme(new VehiculeArme(types[i % types.length], p.x, p.y, p.z, yaw, ombres));
+    }
+    // poste de mitrailleuse : sacs de sable tournés vers l'extérieur du point de départ
+    const loinVehicules = (x: number, z: number) => this.vehiculesArmes.every((v) => Math.hypot(v.pos.x - x, v.pos.z - z) > 6);
+    const postes = this.pointsDegages((x, z) => {
+      const d = Math.hypot(x - depart.x, z - depart.z);
+      return d > 5 && d < 16 && loinVehicules(x, z);
+    }, 1.8);
+    const [pp] = this.tirerPoints(postes, 1, 5);
+    if (pp) {
+      const yaw = Math.atan2(-(pp.x - depart.x), -(pp.z - depart.z));
+      this.ajouterVehiculeArme(new VehiculeArme('poste', pp.x, pp.y, pp.z, yaw, ombres));
+    }
+    const moteur = this;
+    this.interactionDescendreVehicule = this.ajouterInteraction({
+      pos: this.joueur.pos,
+      rayon: 4,
+      get libelle() {
+        return moteur.vehicule?.fixe ? 'Quitter la mitrailleuse' : 'Descendre du véhicule';
+      },
+      actif: () => !!this.vehicule,
+      action: () => this.descendreVehicule(),
+    });
+  }
+
+  private ajouterVehiculeArme(v: VehiculeArme) {
+    this.scene.add(v.groupe);
+    this.vehiculesArmes.push(v);
+    this.finaliserVehiculeArme(v);
+  }
+
+  /** Garé : boîtes de collision et action « Monter » (ou « Utiliser » pour un poste). */
+  private finaliserVehiculeArme(v: VehiculeArme) {
+    v.garer(this.monde);
+    this.ajouterInteraction({
+      pos: v.fixe ? v.pos : new Vector3(),
+      rayon: v.fixe ? 1.9 : 3.7,
+      libelle: v.fixe ? 'Utiliser la mitrailleuse lourde' : `Monter dans le ${v.carac.nom} (conduite et tourelle)`,
+      actif: () => {
+        if (this.moto || this.vehicule || v.pilote) return false;
+        // au plus près de la caisse : distance mesurée au point le plus proche de l'axe du véhicule
+        if (!v.fixe) {
+          const j = this.joueur.pos;
+          const fx = -Math.sin(v.yaw);
+          const fz = -Math.cos(v.yaw);
+          const demi = v.carac.L / 2 - 0.8;
+          const k = Math.max(-demi, Math.min(demi, (j.x - v.pos.x) * fx + (j.z - v.pos.z) * fz));
+          return Math.hypot(j.x - v.pos.x - fx * k, j.z - v.pos.z - fz * k) < v.carac.l / 2 + 1.6;
+        }
+        return true;
+      },
+      action: () => this.monterVehicule(v),
+    });
+    // l'interaction d'un véhicule suit le joueur : la vraie distance est testée dans actif()
+    if (!v.fixe) {
+      const i = this.interactions[this.interactions.length - 1];
+      i.pos = this.joueur.pos;
+      i.rayon = 3;
     }
   }
 
@@ -1848,7 +1987,7 @@ export class Moteur {
       }
     }
     // blindés et pick-up de l'armée garés près du départ (couvert, décor réaliste)
-    if (!this.mission.entrainement) this.placerBlindes(depart, ombres);
+    if (!this.mission.entrainement) this.placerVehiculesArmes(depart, ombres);
     // motos garées : la première est une moto militaire, les autres des 125 des villes ou des motos de police
     const places = [...this.constructeur.placesMotos].slice(0, 1).concat([...this.constructeur.placesMotos].slice(1).sort(() => Math.random() - 0.5).slice(0, 3));
     for (const [i, p] of places.entries()) {
@@ -1863,10 +2002,18 @@ export class Moteur {
         pos: m.pos,
         rayon: 1.9,
         libelle: 'Monter sur la moto',
-        actif: () => !this.moto && !m.pilotee && Math.abs(m.vitesse) < 0.5,
+        actif: () => !this.moto && !this.vehicule && !m.pilotee && Math.abs(m.vitesse) < 0.5,
         action: () => this.monter(m),
       });
     }
+    this.placerInterieurs(ombres);
+    this.ajouterInteraction({
+      pos: this.posBouclier,
+      rayon: 1.9,
+      libelle: 'Reprendre le bouclier',
+      actif: () => !!this.bouclier && !this.moto && !this.vehicule,
+      action: () => this.reprendreBouclier(),
+    });
     this.interactionDescendre = this.ajouterInteraction({
       pos: this.joueur.pos,
       rayon: 3,
@@ -1897,11 +2044,11 @@ export class Moteur {
 
   private majObjetsMonde(dt: number) {
     const j = this.joueur;
-    if (this.moto && !j.vivant) arreterMoto();
+    if ((this.moto || this.vehicule) && !j.vivant) arreterMoto();
     for (const c of this.coffres) c.c.maj(dt);
     // chargeurs ramassés en passant dessus
     for (const ch of this.chargeursSol) {
-      if (!ch.vivant || this.moto) continue;
+      if (!ch.vivant || this.moto || this.vehicule) continue;
       if (Math.hypot(ch.pos.x - j.pos.x, ch.pos.z - j.pos.z) < 1.3 && Math.abs(ch.pos.y - j.pos.y) < 1.2) {
         if (!this.armes.some((a) => a.reserve < a.def.reserve * 2)) continue;
         ch.vivant = false;
@@ -1964,7 +2111,7 @@ export class Moteur {
 
   private deposerArme(pos: Vector3, id: string, chargeur: number, reserve: number, echelle = 1, arme?: ArmeEnMain) {
     const def = arme?.def ?? armeCombat(id, [], 0);
-    const groupe = modeleArmeSol(def.categorie === 'pistolet' ? 'pistolet' : 'fusil') ?? creerArmeSimple();
+    const groupe = creerArmeSol(def.categorie, this.o.graphismes !== 'bas') ?? modeleArmeSol(def.categorie === 'pistolet' ? 'pistolet' : 'fusil') ?? creerArmeSimple();
     groupe.scale.setScalar(echelle);
     groupe.position.set(pos.x, pos.y + 0.05, pos.z);
     groupe.rotation.y = Math.random() * Math.PI * 2;
@@ -1988,7 +2135,7 @@ export class Moteur {
       get libelle() {
         return !arme && armes.some((x) => x.def.id === id) ? `Prendre les munitions (${court})` : `Prendre : ${court}`;
       },
-      actif: () => sol.vivant && !this.moto,
+      actif: () => sol.vivant && !this.moto && !this.vehicule,
       action: () => this.prendreArme(sol),
     });
     this.armesSol.push(sol);
@@ -2117,6 +2264,231 @@ export class Moteur {
     }
   }
 
+  // ---------------- véhicules armés et postes de mitrailleuse ----------------
+
+  private get vueTourelle() {
+    return this.vehicule?.fixe ? this.vueLourdePoste : this.vueLourde;
+  }
+
+  private monterVehicule(v: VehiculeArme) {
+    if (this.vehicule || this.moto) return;
+    const j = this.joueur;
+    this.vehicule = v;
+    v.monter();
+    this.rechargeFin = 0;
+    this.visee = false;
+    this.controles.forcerVisee(false);
+    j.accroupi = false;
+    j.yaw = v.yaw;
+    j.pitch = 0;
+    if (!v.fixe) demarrerMoto();
+    sonRamasser();
+    this.notifier(
+      v.fixe
+        ? 'Tirer : mitrailleuse lourde · Viser : zoom · relâchez pour éviter la surchauffe'
+        : 'Joystick : conduire · glisser : tourner la tourelle · Tirer : mitrailleuse lourde',
+      4,
+    );
+  }
+
+  private descendreVehicule() {
+    const v = this.vehicule;
+    if (!v) return;
+    if (Math.abs(v.vitesse) > 3) {
+      this.notifier('Ralentissez pour descendre (joystick vers l’arrière)');
+      return;
+    }
+    const j = this.joueur;
+    v.descendre(this.monde);
+    for (const p of v.sorties()) {
+      const y = this.monde.hauteurSol(p.x, p.z, v.pos.y + 0.6);
+      if (Math.abs(y - v.pos.y) > 1.2 || !this.monde.libre(p.x, y, p.z)) continue;
+      j.pos.set(p.x, y, p.z);
+      j.vel.set(0, 0, 0);
+      j.pitch = 0;
+      this.vehicule = null;
+      this.visee = false;
+      this.controles.forcerVisee(false);
+      if (!v.fixe) arreterMoto();
+      return;
+    }
+    v.monter();
+    this.notifier('Pas de place pour descendre ici');
+  }
+
+  private majTourelle(dt: number, e: Entrees) {
+    const v = this.vehicule!;
+    const j = this.joueur;
+    this.bloom = Math.max(0, this.bloom - dt * 5);
+    if (!v.fixe) {
+      // jamais écraser quelqu'un : le véhicule s'arrête devant une personne
+      let bloque = 0;
+      for (const a of this.agents) {
+        if (!a.vivant || a.parti) continue;
+        const o = v.obstacle(a.pos.x, a.pos.z);
+        if (o && Math.sign(o) === Math.sign(v.vitesse || e.deplY)) {
+          bloque = o;
+          break;
+        }
+      }
+      const yaw0 = v.yaw;
+      const choc = v.maj(dt, { gaz: e.deplY, direction: e.deplX }, this.monde, bloque);
+      j.yaw += v.yaw - yaw0; // la tourelle tourne avec la caisse
+      if (choc > 6) {
+        this.secousse = Math.max(this.secousse, 0.5);
+        vibrer(80);
+        sonImpact(this.spatial(v.pos));
+      }
+      if (bloque && Math.abs(e.deplY) > 0.3 && this.temps > this.prochainKlaxon) {
+        this.prochainKlaxon = this.temps + 3;
+        this.notifier('Attention : quelqu’un devant le véhicule !', 1.6);
+      }
+      reglerMoto(0.04 + (Math.abs(v.vitesse) / v.carac.vmax) * 0.34 + Math.max(0, Math.abs(e.deplY)) * 0.06);
+      if (this.temps > this.prochainBruitMoto) {
+        this.prochainBruitMoto = this.temps + 0.6;
+        this.bruit(v.pos, 24 + Math.abs(v.vitesse) * 1.5);
+      }
+    }
+    // visée libre (poste fixe : secteur de 150°)
+    const fovK = this.camera.fov / 72;
+    const k = 0.0034 * fovK * (e.clavier ? 1 : 1.05);
+    j.yaw = v.limiterYaw(j.yaw - e.regardX * k);
+    j.pitch = Math.max(v.fixe ? -0.42 : -0.55, Math.min(0.75, j.pitch - e.regardY * k));
+    this.visee = e.visee;
+    j.pos.copy(v.pos);
+    j.vel.set(-Math.sin(v.yaw) * v.vitesse, 0, -Math.cos(v.yaw) * v.vitesse);
+    j.vitesse = Math.abs(v.vitesse);
+    j.vy = 0;
+    j.accroupi = false;
+    v.refroidir(dt, this.temps);
+    if (e.tir && this.temps >= this.prochainTir) {
+      if (v.surchauffe(this.temps)) {
+        if (this.temps > this.vide) {
+          this.vide = this.temps + 0.6;
+          sonVide();
+        }
+      } else this.tirerTourelle();
+    }
+  }
+
+  private tirerTourelle() {
+    const v = this.vehicule!;
+    const j = this.joueur;
+    const def = MITRAILLEUSE_LOURDE;
+    this.prochainTir = this.temps + 1 / def.cadence;
+    this.stats.tirs++;
+    const origine = this.camera.position.clone();
+    let disp = this.visee ? def.dispersionVisee : def.dispersion;
+    if (Math.abs(v.vitesse) > 1) disp *= 1.6;
+    disp += this.bloom * 0.25;
+    this.bloom = Math.min(2, this.bloom + 0.08);
+    const avant = new Vector3(0, 0, -1).applyEuler(this.camera.rotation);
+    const r = this.tirRayon(origine, this.disperser(avant, disp), def, true);
+    if (r.touche) {
+      this.stats.touches++;
+      this.toucheJusqua = Math.max(this.toucheJusqua, this.temps + 0.12);
+      sonToucheEnnemi(r.tete);
+    }
+    j.pitch = Math.min(0.75, j.pitch + def.recul);
+    j.yaw = v.limiterYaw(j.yaw + (Math.random() - 0.5) * def.recul * 0.6);
+    this.dernierTirVisuel = this.temps;
+    this.eclairBouche.position.copy(origine).addScaledVector(avant, 1.6);
+    this.eclairBouche.intensity = 6;
+    sonTir('lourde');
+    this.bruit(j.pos, def.bruit);
+    this.secousse = Math.max(this.secousse, 0.12);
+    if (v.chauffer(this.temps)) {
+      this.notifier('Surchauffe ! Le canon refroidit…', 3);
+      sonVide();
+    }
+  }
+
+  /** Mitrailleuse lourde vue par le tireur : recul, vibrations, flamme. */
+  private majVueTourelle(vivant: boolean) {
+    const vue = this.vueTourelle;
+    const autre = vue === this.vueLourde ? this.vueLourdePoste : this.vueLourde;
+    autre.groupe.visible = false;
+    const v = this.vehicule;
+    vue.groupe.visible = !!v && vivant;
+    if (!v || !vivant) return;
+    const recul = Math.max(0, 1 - (this.temps - this.dernierTirVisuel) * 14);
+    const k = Math.min(1, Math.abs(v.vitesse) / 8);
+    const g = vue.groupe;
+    g.position.set(
+      Math.sin(this.temps * 23) * 0.003 * k + (Math.random() - 0.5) * recul * 0.006,
+      (this.visee ? 0.1 : 0) + Math.sin(this.temps * 29) * 0.004 * k + (Math.random() - 0.5) * recul * 0.004,
+      (this.visee ? 0.08 : 0) + recul * 0.035,
+    );
+    vue.flamme.visible = this.temps - this.dernierTirVisuel < 0.05;
+    vue.flamme.rotation.z = Math.random() * Math.PI;
+  }
+
+  // ---------------- bouclier balistique ----------------
+
+  private basculerBouclier() {
+    const j = this.joueur;
+    const b = this.bouclier;
+    if (b) {
+      if (Math.hypot(b.pos.x - j.pos.x, b.pos.z - j.pos.z) < 3) this.reprendreBouclier();
+      else this.notifier('Votre bouclier est resté plus loin : approchez-vous pour le reprendre (point bleu sur la carte)');
+      return;
+    }
+    const fx = -Math.sin(j.yaw);
+    const fz = -Math.cos(j.yaw);
+    const p = new Vector3(j.pos.x + fx * 0.95, 0, j.pos.z + fz * 0.95);
+    p.y = this.monde.hauteurSol(p.x, p.z, j.pos.y + 0.5);
+    if (Math.abs(p.y - j.pos.y) > 0.4 || !this.monde.libre(p.x, p.y, p.z, 0.35, 1.2)) {
+      this.notifier('Pas de place pour déployer le bouclier ici');
+      return;
+    }
+    const groupe = creerBouclier(this.o.graphismes !== 'bas');
+    groupe.position.copy(p);
+    groupe.rotation.y = j.yaw;
+    this.scene.add(groupe);
+    // le panneau en trois tronçons de collision (suit bien un bouclier posé en biais)
+    const boites: Boite[] = [];
+    const rx = Math.cos(j.yaw);
+    const rz = -Math.sin(j.yaw);
+    const cs = Math.abs(rx);
+    const sn = Math.abs(rz);
+    const hx = cs * 0.2 + sn * 0.08;
+    const hz = sn * 0.2 + cs * 0.08;
+    for (const k of [-0.37, 0, 0.37]) {
+      const x = p.x + rx * k;
+      const z = p.z + rz * k;
+      const bo: Boite = { x0: x - hx, y0: p.y, z0: z - hz, x1: x + hx, y1: p.y + BOUCLIER.hauteur + 0.06, z1: z + hz, genre: 'couvert', actif: true };
+      boites.push(bo);
+      this.monde.ajouterBoite(bo);
+    }
+    this.bouclier = { groupe, boites, pos: p };
+    this.posBouclier.set(p.x, p.y + 0.6, p.z);
+    sonRamasser();
+    vibrer(30);
+    this.notifier('Bouclier déployé : accroupissez-vous derrière (Accr.) pour être à l’abri des balles', 3.5);
+  }
+
+  private reprendreBouclier() {
+    const b = this.bouclier;
+    if (!b) return;
+    for (const bo of b.boites) bo.actif = false;
+    this.scene.remove(b.groupe);
+    this.bouclier = null;
+    sonRamasser();
+    this.notifier('Bouclier repris');
+  }
+
+  /** Vos tirs passent par la meurtrière de votre propre bouclier. */
+  private avecBouclierTraversable<T>(f: () => T): T {
+    const b = this.bouclier;
+    if (!b) return f();
+    for (const bo of b.boites) bo.actif = false;
+    try {
+      return f();
+    } finally {
+      for (const bo of b.boites) bo.actif = true;
+    }
+  }
+
   // ---------------- appels de soutien ----------------
 
   appelerSoutien(t: TypeSoutien) {
@@ -2161,9 +2533,43 @@ export class Moteur {
       this.radio('QG', 'Frappe refusée : des civils sont à proximité de la cible. Protégez la population.', undefined, 4);
       return false;
     }
-    this.radio('QG', 'Frappe de missiles confirmée. Impact dans 4 secondes, restez à couvert !', undefined, 3.5);
+    this.radio('QG', 'Frappe aérienne confirmée. Avion de chasse en approche, impact dans 4 secondes : restez à couvert !', undefined, 3.5);
     const marque = new CibleFrappe(cible, R);
     this.scene.add(marque.groupe);
+    // l'avion de chasse arrive en piqué léger, tire ses missiles à ~250 m de la cible puis remonte
+    const avion = creerVehiculeReel('avion_chasse', this.o.graphismes !== 'bas') ?? creerChasseurSimple();
+    avion.add(creerPostcombustion(0.55, 8.3));
+    const cap = Math.random() * Math.PI * 2;
+    const dirA = new Vector3(Math.sin(cap), 0, Math.cos(cap));
+    const V = 190;
+    const tir = 2.85;
+    const pos0 = cible.clone().addScaledVector(dirA, -(250 + V * tir)).setY(cible.y + 110);
+    const posTir = cible.clone().addScaledVector(dirA, -250).setY(cible.y + 70);
+    const posFin = cible.clone().addScaledVector(dirA, 900).setY(cible.y + 320);
+    const placerAvion = (ta: number) => {
+      const a = ta <= tir ? pos0.clone().lerp(posTir, ta / tir) : posTir.clone().lerp(posFin, Math.min(1, (ta - tir) / 6));
+      const b = ta + 0.05 <= tir ? pos0.clone().lerp(posTir, (ta + 0.05) / tir) : posTir.clone().lerp(posFin, Math.min(1, (ta + 0.05 - tir) / 6));
+      avion.position.copy(a);
+      avion.lookAt(b);
+      avion.rotateY(Math.PI); // l'avant du modèle est vers -z
+      if (ta > tir) avion.rotateZ(Math.min(0.5, (ta - tir) * 0.35)); // virage de dégagement
+    };
+    placerAvion(0);
+    this.scene.add(avion);
+    sonChasseur(7);
+    let ta = 0;
+    this.animes.push({
+      objet: avion,
+      maj: (dt) => {
+        ta += dt;
+        placerAvion(ta);
+        if (ta > tir + 6) {
+          this.scene.remove(avion);
+          return false;
+        }
+        return true;
+      },
+    });
     let t = 0;
     const lances: boolean[] = [false, false, false];
     const missiles: (Missile | null)[] = [null, null, null];
@@ -2178,7 +2584,9 @@ export class Moteur {
           if (!lances[i] && t >= depart) {
             lances[i] = true;
             const p = cible.clone().add(new Vector3((Math.random() - 0.5) * 5, 0, (Math.random() - 0.5) * 5));
-            const m = new Missile(p, 1.1);
+            // lancés sous les ailes de l'avion
+            const depart = avion.position.clone().add(new Vector3(0, -1, 0)).addScaledVector(new Vector3(-dirA.z, 0, dirA.x), (i - 1) * 3);
+            const m = new Missile(p, 1.1, depart);
             missiles[i] = m;
             this.scene.add(m.groupe);
             sonSifflement(this.spatial(p));
@@ -2317,8 +2725,71 @@ export class Moteur {
       a.ordre = this.ordreActuel;
       this.ajouterAgent(a);
     }
-    this.radio('QG', 'Deux soldats de la base arrivent en renfort sur votre position.', undefined, 4);
+    const vehicule = this.blindeDeRenfort(p);
+    this.radio(
+      'QG',
+      vehicule ? 'Un blindé de la base arrive avec deux soldats en renfort. Sa tourelle est à votre disposition.' : 'Deux soldats de la base arrivent en renfort sur votre position.',
+      undefined,
+      4,
+    );
     return true;
+  }
+
+  /** Un blindé de la base roule jusqu'au point de renfort puis se gare (le joueur peut s'en servir). */
+  private blindeDeRenfort(p: Vector3): VehiculeArme | null {
+    if (this.mission.entrainement || this.vehiculesArmes.filter((v) => !v.fixe).length >= 4) return null;
+    const type = (['blinde', 'blinde_camo', 'pickup6'] as TypeVehiculeArme[]).find((t) => vehiculeDisponible(t as ModeleVehicule));
+    if (!type) return null;
+    const j = this.joueur;
+    // à côté du point d'arrivée des soldats, dans une zone assez large
+    const places = this.pointsDegages((x, z) => Math.hypot(x - p.x, z - p.z) < 14 && Math.hypot(x - j.pos.x, z - j.pos.z) > 9, 4.4);
+    const arrivee = places.sort((a, b) => a.distanceTo(p) - b.distanceTo(p))[0];
+    if (!arrivee) return null;
+    const vers = Math.atan2(-(j.pos.x - arrivee.x), -(j.pos.z - arrivee.z));
+    const yaw = Math.round(vers / (Math.PI / 2)) * (Math.PI / 2);
+    // départ 14 m en arrière si la route est libre : le blindé arrive en roulant
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    let recul = 14;
+    for (let d = 2; d <= 14; d += 2) {
+      const x = arrivee.x - fx * d;
+      const z = arrivee.z - fz * d;
+      if (!this.monde.libre(x, this.monde.hauteurSol(x, z, arrivee.y + 0.5), z, 1.5, 2)) {
+        recul = d - 2;
+        break;
+      }
+    }
+    const x0 = arrivee.x - fx * recul;
+    const z0 = arrivee.z - fz * recul;
+    const v = new VehiculeArme(type, x0, this.monde.hauteurSol(x0, z0, arrivee.y + 0.5), z0, yaw, this.o.graphismes !== 'bas');
+    this.scene.add(v.groupe);
+    this.vehiculesArmes.push(v);
+    v.pilote = true; // personne ne peut monter tant qu'il roule
+    const moteur = this;
+    let parcouru = 0;
+    let t = 0;
+    const depart = v.pos.clone();
+    this.animes.push({
+      objet: v.groupe,
+      maj: (dt) => {
+        t += dt;
+        parcouru = Math.hypot(v.pos.x - depart.x, v.pos.z - depart.z);
+        const freine = parcouru >= recul - 3 || t > 8;
+        // s'arrête devant le joueur ou un soldat
+        let bloque = v.obstacle(moteur.joueur.pos.x, moteur.joueur.pos.z);
+        for (const a of moteur.agents) if (!bloque && a.vivant && !a.parti) bloque = v.obstacle(a.pos.x, a.pos.z);
+        v.maj(dt, { gaz: freine ? -1 : 0.55, direction: 0 }, moteur.monde, bloque);
+        if (freine && Math.abs(v.vitesse) < 0.05) {
+          v.vitesse = 0;
+          v.pilote = false;
+          moteur.finaliserVehiculeArme(v);
+          return false;
+        }
+        return true;
+      },
+    });
+    if (recul > 0) this.bruit(v.pos, 30);
+    return v;
   }
 
   // ---------------- carte complète ----------------
@@ -2343,6 +2814,7 @@ export class Moteur {
     for (const m of this.caissesMunitions) el.push({ type: 'munitions', x: m.x, z: m.z });
     for (const ls of this.largages) if (!ls.pris) el.push({ type: 'largage', x: ls.pos.x, z: ls.pos.z });
     for (const m of this.motos) if (m !== this.moto) el.push({ type: 'moto', x: m.pos.x, z: m.pos.z, yaw: m.yaw });
+    for (const v of this.vehiculesArmes) if (v !== this.vehicule) el.push({ type: v.fixe ? 'poste' : 'vehicule', x: v.pos.x, z: v.pos.z, yaw: v.yaw });
     for (const a of this.armesSol) if (a.vivant) el.push({ type: 'arme', x: a.pos.x, z: a.pos.z });
     el.push({ type: 'joueur', x: j.pos.x, z: j.pos.z, yaw: j.yaw });
     return { limites: l, murs, routes: this.constructeur.routes, elements: el };
@@ -2352,11 +2824,251 @@ export class Moteur {
   figer(v: boolean) {
     if (v) {
       this.controles.relacher();
-      if (this.moto) reglerMoto(0);
+      if (this.moto || this.vehicule) reglerMoto(0);
     } else this.dernier = performance.now();
     this.fige = v;
   }
   private fige = false;
+
+  // ---------- Maisons : frigo, repas, lit, armoire, habitants ----------
+
+  /** Sommeil en cours (fondu au noir, le monde est arrêté). */
+  private sommeil: { debut: number; soigne: boolean; voile: HTMLDivElement } | null = null;
+  private tenueCourante = '';
+
+  /** Soigne le joueur et dit ce qu'il a pris. */
+  private restaurer(vie: number, texte: string) {
+    const j = this.joueur;
+    const avant = j.vie;
+    j.vie = Math.min(j.vieMax, j.vie + vie);
+    const gain = Math.round(j.vie - avant);
+    const el = this.elements.degats;
+    if (el) el.style.opacity = '0';
+    this.notifier(gain > 0 ? `${texte} : +${gain} santé` : `${texte} (santé déjà au maximum)`, 3);
+  }
+
+  private placerInterieurs(ombres: boolean) {
+    const meubles = this.constructeur.meubles;
+    if (!meubles.length) return;
+    this.tenueCourante = this.o.armurerie.tenue;
+    const blanc = new MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.35, metalness: 0.1 });
+    const joint = new MeshStandardMaterial({ color: 0xd8dcdc, roughness: 0.6 });
+    const lumiere = new MeshBasicMaterial({ color: 0xe6f0f4 });
+    const poignee = new MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.3, metalness: 0.7 });
+    const j = this.joueur;
+    let habitants = this.mission.entrainement ? 0 : 4;
+    for (const m of meubles) {
+      const co = Math.cos(m.yaw);
+      const si = Math.sin(m.yaw);
+      /** Point du repère du meuble (façade vers -z local). */
+      const local = (lx: number, y: number, lz: number) => new Vector3(m.x + lx * co + lz * si, y, m.z - lx * si + lz * co);
+      if (m.type === 'frigo') {
+        // porte sur charnière (côté droit), face intérieure avec balconnets, lumière intérieure
+        const pivot = new Group();
+        pivot.position.copy(local(0.33, 0, -0.31));
+        pivot.rotation.y = m.yaw;
+        const porte = new Mesh(new BoxGeometry(0.66, 1.52, 0.05), blanc);
+        porte.position.set(-0.33, 0.89, -0.025);
+        const p2 = new Mesh(new BoxGeometry(0.03, 0.42, 0.04), poignee);
+        p2.position.set(-0.6, 1.08, -0.07);
+        const interieur = new Mesh(new BoxGeometry(0.56, 1.36, 0.02), joint);
+        interieur.position.set(-0.33, 0.89, 0.01);
+        // joint entre le freezer et le bas, petite poignée du freezer
+        const fente = new Mesh(new BoxGeometry(0.64, 0.012, 0.01), poignee);
+        fente.position.set(-0.33, 1.3, -0.053);
+        const p3 = new Mesh(new BoxGeometry(0.03, 0.14, 0.04), poignee);
+        p3.position.set(-0.6, 1.45, -0.07);
+        pivot.add(porte, p2, interieur, fente, p3);
+        for (const y of [0.55, 1.0, 1.38]) {
+          const b = new Mesh(new BoxGeometry(0.5, 0.06, 0.07), joint);
+          b.position.set(-0.33, y, 0.05);
+          pivot.add(b);
+        }
+        if (ombres) porte.castShadow = true;
+        this.scene.add(pivot);
+        // parois intérieures éclairées (visibles porte ouverte) : fond, côtés, plafond
+        const eclairage = new Group();
+        eclairage.position.copy(local(0, 0, 0));
+        eclairage.rotation.y = m.yaw;
+        for (const [l, h, e, x, y, z] of [[0.56, 1.52, 0.01, 0, 0.89, 0.27], [0.01, 1.52, 0.56, -0.285, 0.89, 0], [0.01, 1.52, 0.56, 0.285, 0.89, 0], [0.56, 0.01, 0.56, 0, 1.655, 0]]) {
+          const paroi = new Mesh(new BoxGeometry(l, h, e), x === 0 && y > 1 ? joint : lumiere);
+          paroi.position.set(x, y, z);
+          eclairage.add(paroi);
+        }
+        eclairage.visible = false;
+        this.scene.add(eclairage);
+        const stock = [
+          { nom: 'Vous buvez une bouteille d’eau fraîche', court: 'Boire de l’eau fraîche', vie: 15, boire: true },
+          { nom: 'Vous mangez le riz gras gardé au frais', court: 'Manger le riz gras', vie: 25, boire: false },
+          { nom: 'Vous buvez un jus de bissap bien frais', court: 'Boire le jus de bissap', vie: 15, boire: true },
+          { nom: 'Vous buvez un jus de gingembre', court: 'Boire le jus de gingembre', vie: 15, boire: true },
+        ].sort(() => Math.random() - 0.5).slice(0, 3);
+        let ouvert = false;
+        let angle = 0;
+        const basculer = (v: boolean) => {
+          ouvert = v;
+          sonFrigo(v);
+        };
+        this.animes.push({
+          objet: pivot,
+          maj: (dt) => {
+            // la porte se referme toute seule quand on s'éloigne
+            if (ouvert && Math.hypot(j.pos.x - m.x, j.pos.z - m.z) > 3.5) basculer(false);
+            const cible = ouvert ? -1.75 : 0;
+            angle += Math.sign(cible - angle) * Math.min(Math.abs(cible - angle), dt * 4.5);
+            pivot.rotation.y = m.yaw + angle;
+            eclairage.visible = angle < -0.2;
+            return true;
+          },
+        });
+        this.ajouterInteraction({
+          pos: local(0, 1.0, -0.75),
+          rayon: 1.35,
+          vue: true,
+          secondaire: true,
+          get libelle() {
+            if (!ouvert) return 'Ouvrir le réfrigérateur';
+            const s0 = stock[0];
+            return s0 ? `${s0.court} (+${s0.vie} santé)` : 'Fermer le réfrigérateur (vide)';
+          },
+          actif: () => !this.moto && !this.vehicule,
+          action: () => {
+            if (!ouvert) return basculer(true);
+            const s0 = stock.shift();
+            if (!s0) return basculer(false);
+            sonManger(s0.boire);
+            this.restaurer(s0.vie, s0.nom);
+          },
+        });
+      } else if (m.type === 'table') {
+        const plats = [
+          { nom: 'Vous mangez le tô sauce gombo', court: 'Manger le tô sauce gombo', vie: 35 },
+          { nom: 'Vous mangez le riz sauce arachide', court: 'Manger le riz sauce arachide', vie: 35 },
+          { nom: 'Vous mangez le haricot et le pain', court: 'Manger le haricot et le pain', vie: 30 },
+        ];
+        const plat = plats[Math.floor(Math.random() * plats.length)];
+        let mange = false;
+        this.ajouterInteraction({
+          pos: local(0, 1.05, 0),
+          rayon: 1.5,
+          vue: true,
+          secondaire: true,
+          libelle: `${plat.court} (+${plat.vie} santé)`,
+          actif: () => !mange && !this.moto && !this.vehicule,
+          action: () => {
+            mange = true;
+            sonManger(false);
+            this.restaurer(plat.vie, plat.nom);
+          },
+        });
+        // une famille à la maison : on peut saluer, l'habitant renseigne sur les ennemis
+        if (habitants > 0 && Math.random() < 0.6) {
+          const pos = this.pointsDegages((x, z) => x > m.piece.x0 + 0.4 && x < m.piece.x1 - 0.4 && z > m.piece.z0 + 0.4 && z < m.piece.z1 - 0.4 && Math.hypot(x - m.x, z - m.z) > 1.1, 0.4)[0];
+          if (pos) {
+            habitants--;
+            const civ = this.ajouterCivil(pos, { zone: { x: (m.piece.x0 + m.piece.x1) / 2, z: (m.piece.z0 + m.piece.z1) / 2, r: Math.min(m.piece.x1 - m.piece.x0, m.piece.z1 - m.piece.z0) / 2 - 0.5 } });
+            let salue = false;
+            this.ajouterInteraction({
+              pos: civ.pos,
+              rayon: 1.8,
+              vue: true,
+          secondaire: true,
+              libelle: 'Saluer l’habitant',
+              actif: () => !salue && civ.vivant && !this.moto && !this.vehicule,
+              action: () => {
+                salue = true;
+                const proches = this.ennemisVivants((a) => a.pos.distanceTo(j.pos) < 70);
+                for (const a of proches) a.revele = this.temps + 12;
+                const phrases = proches.length
+                  ? ['Merci d’être venus. Des hommes armés sont passés par là, faites attention !', 'Ils se cachent plus loin dans le quartier. Que Dieu vous protège.', 'Nous avons entendu des tirs de ce côté. Mangez un peu avant de repartir.']
+                  : ['Le quartier est calme maintenant. Merci, soldat !', 'Asseyez-vous, il y a du tô sur la table.', 'Les enfants sont rentrés, tout va bien ici.'];
+                this.radioFile.push({ qui: 'Habitant', texte: phrases[Math.floor(Math.random() * phrases.length)], duree: 4.5 });
+                if (proches.length) this.notifier(`${proches.length} ennemi(s) signalé(s) sur la carte`, 3);
+              },
+            });
+          }
+        }
+      } else if (m.type === 'lit') {
+        this.ajouterInteraction({
+          pos: local(0, 0.85, -0.35),
+          rayon: 1.5,
+          vue: true,
+          secondaire: true,
+          libelle: 'Se reposer sur le lit (santé au maximum)',
+          actif: () => !this.moto && !this.vehicule && !this.sommeil,
+          action: () => {
+            const menace = this.ennemisVivants((a) => a.alerte && a.pos.distanceTo(j.pos) < 35);
+            if (menace.length) return this.notifier('Impossible de dormir : des ennemis sont tout près', 2.5);
+            this.dormir();
+          },
+        });
+      } else if (m.type === 'armoire') {
+        const dispo = [...new Set(['tenue-sahel', 'tenue-faso', ...(this.o.tenuesDispo ?? []), this.o.armurerie.tenue])];
+        const nomTenue = (id: string) => TENUES_EQUIP.find((t) => t.id === id)?.nom ?? id;
+        const suivante = () => dispo[(dispo.indexOf(this.tenueCourante) + 1) % dispo.length];
+        this.ajouterInteraction({
+          pos: local(0, 1.0, -0.8),
+          rayon: 1.4,
+          vue: true,
+          secondaire: true,
+          get libelle() {
+            return `Se changer : ${nomTenue(suivante())}`;
+          },
+          actif: () => !this.moto && !this.vehicule,
+          action: () => {
+            const id = suivante();
+            this.changerTenue(id);
+            sonTissu();
+            this.notifier(`Tenue changée : ${nomTenue(id)}`, 2.5);
+            this.o.surTenue?.(id);
+          },
+        });
+      }
+    }
+  }
+
+  /** Change la tenue du joueur : ses manches en vue subjective sont redessinées. */
+  private changerTenue(id: string) {
+    this.tenueCourante = id;
+    this.manches = couleursTenue(id);
+    for (const a of this.armes) {
+      const visible = a.vue.groupe.visible;
+      this.groupeArme.remove(a.vue.groupe);
+      a.vue = creerVueArme(a.def.categorie, this.manches, this.peau);
+      a.vue.groupe.visible = visible;
+      this.groupeArme.add(a.vue.groupe);
+    }
+  }
+
+  /** Se coucher : fondu au noir, le temps passe, santé au maximum au réveil. */
+  private dormir() {
+    const voile = document.createElement('div');
+    voile.className = 'voile-sommeil';
+    voile.innerHTML = '<span>Vous vous reposez…</span>';
+    this.o.zone.appendChild(voile);
+    this.controles.relacher();
+    this.joueur.accroupi = false;
+    sonTissu();
+    this.sommeil = { debut: performance.now(), soigne: false, voile };
+  }
+
+  private majSommeil() {
+    const s = this.sommeil!;
+    const e = (performance.now() - s.debut) / 1000;
+    s.voile.style.opacity = String(e < 0.7 ? e / 0.7 : e < 2.3 ? 1 : Math.max(0, 1 - (e - 2.3) / 0.8));
+    if (!s.soigne && e > 1) {
+      s.soigne = true;
+      this.joueur.vie = this.joueur.vieMax;
+      const el = this.elements.degats;
+      if (el) el.style.opacity = '0';
+      this.notifier('Bien reposé : santé au maximum', 3);
+    }
+    if (e > 3.1) {
+      s.voile.remove();
+      this.sommeil = null;
+      this.dernier = performance.now();
+    }
+  }
 
   // ---------------- outils de test (mode débogage) ----------------
 

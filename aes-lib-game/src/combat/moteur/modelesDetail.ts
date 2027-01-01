@@ -1,6 +1,7 @@
 // Modèles détaillés : pick-up 4x4 armé (fiction, sans marque) et armes vues à
 // la première personne. Formes arrondies (profils extrudés, arêtes adoucies)
 // et vraies matières : peinture métallisée, vitres, pneus, acier bruni, bois.
+import { creerArmeReelle } from './armesReelles';
 import {
   CanvasTexture,
   Color as Couleur,
@@ -198,6 +199,8 @@ export interface VueArme {
   groupe: Group;
   bouche: Vector3;
   flamme: Mesh;
+  /** Hauteur des organes de visée au-dessus de l'axe du canon (arme réaliste). */
+  hausse?: number;
 }
 
 function chargeurCourbe(t: Tampon, z: number, y: number, c: Color) {
@@ -334,7 +337,7 @@ function manche(g: Group, centre: Vector3, axe: Vector3, longueur: number, rayon
   g.add(r);
 }
 
-function mains(t: Tampon, manches: [number, number, number], peau: number, pistolet: boolean, g: Group) {
+function mains(t: Tampon, manches: [number, number, number], peau: number, pistolet: boolean, g: Group, gaucheZ = -0.51) {
   const p = coul(peau);
   avec(t, 'peau', () => {
     // main droite sur la poignée
@@ -342,13 +345,13 @@ function mains(t: Tampon, manches: [number, number, number], peau: number, pisto
     arrondi(t, -0.02, -0.07, -0.13, 0.02, -0.04, -0.1, p, 0.012);
     if (!pistolet) {
       // main gauche sous le garde-main
-      arrondi(t, -0.05, -0.075, -0.56, 0.03, -0.02, -0.46, p, 0.022);
+      arrondi(t, -0.05, -0.075, gaucheZ - 0.05, 0.03, -0.02, gaucheZ + 0.05, p, 0.022);
     } else {
       arrondi(t, -0.05, -0.12, -0.11, -0.006, -0.04, -0.03, p, 0.02);
     }
   });
   const bras: [Vector3, Vector3, number, number, number][] = [[new Vector3(0.07, -0.13, 0.1), new Vector3(0.25, -0.2, 1), 0.045, 0.34, 0]];
-  bras.push(pistolet ? [new Vector3(-0.09, -0.13, 0.1), new Vector3(-0.3, -0.2, 1), 0.045, 0.34, 1] : [new Vector3(-0.11, -0.13, -0.3), new Vector3(-0.55, -0.25, 1), 0.04, 0.4, 1]);
+  bras.push(pistolet ? [new Vector3(-0.09, -0.13, 0.1), new Vector3(-0.3, -0.2, 1), 0.045, 0.34, 1] : [new Vector3(-0.11, -0.13, -0.3 + (gaucheZ + 0.51) * 0.8), new Vector3(-0.55, -0.25, 1), 0.04, 0.4, 1]);
   const camo = tissuCamo(manches);
   if (camo) {
     const mat = new MeshLambertMaterial({ map: camo, color: new Couleur(0xffffff) });
@@ -366,6 +369,19 @@ export function creerVueArme(categorie: string, manches: [number, number, number
   const polymere = coul(0x3a3832);
   const bois = coul(0x9a5630);
   let bouche = new Vector3(0, 0.0, -0.85);
+  // modèle réaliste s'il est chargé, sinon arme dessinée pièce par pièce
+  const reel = creerArmeReelle(categorie);
+  if (reel) {
+    const groupe = new Group();
+    mains(t, manches, peau, categorie === 'pistolet', groupe, reel.gaucheZ);
+    groupe.add(t.creerMaillage(), reel.groupe);
+    const flamme = new Mesh(new SphereGeometry(categorie === 'lance-roquettes' ? 0.12 : 0.05, 8, 6), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false }));
+    flamme.position.copy(reel.bouche);
+    flamme.scale.set(1, 1, 2.2);
+    flamme.visible = false;
+    groupe.add(flamme);
+    return { groupe, bouche: reel.bouche, flamme, hausse: reel.hausse };
+  }
   switch (categorie) {
     case 'pistolet':
       avec(t, 'acier', () => {

@@ -9,7 +9,7 @@ import type { Ordre } from './moteur/types';
 import type { EtatHUD, Moteur } from './moteur/moteur';
 import { formatDuree } from './notation';
 
-type Action = 'recharger' | 'grenade' | 'competence' | 'interagir' | 'changerArme' | 'accroupir' | 'pause';
+type Action = 'recharger' | 'grenade' | 'competence' | 'interagir' | 'changerArme' | 'accroupir' | 'bouclier' | 'pause';
 
 function stop(e: PE) {
   e.stopPropagation();
@@ -125,6 +125,7 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
   const clavier = !!e?.clavier;
   const vie = e ? e.vie / e.vieMax : 1;
   const aMoto = !!e?.moto;
+  const veh = e?.vehicule ?? null;
   const soutienPret = !!e?.soutiens.some((x) => x.pret >= 1);
 
   return (
@@ -317,11 +318,27 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
           <small>km/h</small>
         </div>
       ) : null}
+      {veh ? (
+        <div className={`hud-vehicule ${veh.surchauffe ? 'surchauffe' : ''}`} role="status">
+          {!veh.fixe ? (
+            <div className="vitesse" aria-label={`Vitesse : ${veh.kmh} kilomètres par heure`}>
+              <strong>{veh.kmh}</strong>
+              <small>km/h</small>
+            </div>
+          ) : null}
+          <div className="arme-lourde">
+            <span>{veh.surchauffe ? 'Surchauffe' : 'Mitrailleuse lourde'}</span>
+            <div className="chaleur" aria-label={`Chaleur du canon : ${Math.round(veh.chaleur * 100)} %`}>
+              <div style={{ width: `${veh.chaleur * 100}%` }} />
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* bas : arme et munitions (toucher = changer d'arme) */}
       <button
         type="button"
-        className={`hud-arme ${aMoto ? 'cache' : ''} ${e?.alerteMunitions ? `alerte-${e.alerteMunitions}` : ''}`}
+        className={`hud-arme ${aMoto || veh ? 'cache' : ''} ${e?.alerteMunitions ? `alerte-${e.alerteMunitions}` : ''}`}
         aria-label={`Changer d'arme (actuelle : ${e?.arme ?? ''})`}
         onPointerDown={(ev) => {
           stop(ev);
@@ -349,7 +366,12 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
       </div>
 
       {/* boutons tactiles */}
-      {!clavier && !aMoto ? (
+      {!clavier && veh ? (
+        <div className="hud-boutons">
+          <BoutonTactile id="tirer" libelle="Tirer à la mitrailleuse lourde" position={d.tirer} taille={t * 1.35} className={`tir ${veh.surchauffe ? 'vide' : ''}`} onDown={(ev) => moteur?.controles.tirDebut(ev.nativeEvent)} />
+          <BoutonTactile id="viser" libelle="Zoom" position={d.viser} taille={t} actif={e?.visee} onDown={() => moteur?.controles.basculerVisee()} />
+        </div>
+      ) : !clavier && !aMoto ? (
         <div className="hud-boutons">
           <BoutonTactile id="tirer" libelle="Tirer" position={d.tirer} taille={t * 1.35} className="tir" onDown={(ev) => moteur?.controles.tirDebut(ev.nativeEvent)} />
           <BoutonTactile id="viser" libelle="Viser" position={d.viser} taille={t} actif={e?.visee} onDown={() => moteur?.controles.basculerVisee()} />
@@ -362,6 +384,20 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
           </BoutonTactile>
           <BoutonTactile id="accroupir" libelle="S'accroupir" position={d.accroupir} taille={t * 0.85} actif={e?.accroupi} onDown={() => appui('accroupir')}>
             <span>Accr.</span>
+          </BoutonTactile>
+          <BoutonTactile
+            id="bouclier"
+            libelle={e?.bouclier ? 'Reprendre le bouclier' : 'Déployer le bouclier'}
+            position={{ x: d.accroupir.x - 2, y: d.accroupir.y - 17 }}
+            taille={t * 0.8}
+            actif={e?.bouclier}
+            className="bouclier"
+            onDown={() => appui('bouclier')}
+          >
+            <svg viewBox="0 0 24 24" width="46%" height="46%" aria-hidden="true">
+              <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M8 9h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </BoutonTactile>
           <BoutonTactile
             id="competence"
@@ -380,7 +416,9 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
         <div className="hud-aide-clavier">
           {aMoto
             ? 'Z/W : gaz · S : frein · Q/D : direction · souris : regarder · E : descendre · M : carte · Échap : pause'
-            : 'Clic : tirer · clic droit : viser · ZQSD/WASD · Maj : courir · C : accroupi · R : recharger · G : grenade · F : compétence · E : action · 1/2 : arme · V : soutien (7, 8, 9) · M : carte · Échap : pause'}
+            : veh
+              ? `${veh.fixe ? '' : 'Z/W : gaz · S : frein · Q/D : direction · '}souris : viser · clic : tirer · clic droit : zoom · E : ${veh.fixe ? 'quitter' : 'descendre'} · M : carte · Échap : pause`
+              : 'Clic : tirer · clic droit : viser · ZQSD/WASD · Maj : courir · C : accroupi · B : bouclier · R : recharger · G : grenade · F : compétence · E : action · 1/2 : arme · V : soutien (7, 8, 9) · M : carte · Échap : pause'}
         </div>
       ) : null}
 
@@ -390,7 +428,7 @@ export function HUD({ etat, moteur, reglages, nomSoldat, debug }: { etat: EtatHU
       {e?.interaction ? (
         <button
           type="button"
-          className="hud-action"
+          className={`hud-action ${veh || aMoto ? 'en-vehicule' : ''}`}
           onPointerDown={(ev) => {
             stop(ev);
             appui('interagir');

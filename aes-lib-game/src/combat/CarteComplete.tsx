@@ -17,6 +17,8 @@ const LEGENDE: { type: ElementCarte['type']; libelle: string; couleur: string; f
   { type: 'largage', libelle: 'Largage', couleur: '#b6f08a', forme: 'carre' },
   { type: 'arme', libelle: 'Arme au sol', couleur: '#c9c1b0', forme: 'rond' },
   { type: 'moto', libelle: 'Moto', couleur: '#4aa8ff', forme: 'rond' },
+  { type: 'vehicule', libelle: 'Blindé / pick-up armé', couleur: '#4aa8ff', forme: 'carre' },
+  { type: 'poste', libelle: 'Mitrailleuse lourde', couleur: '#4aa8ff', forme: 'losange' },
 ];
 
 const RARETE: Record<string, string> = { bronze: '#c8844c', argent: '#d7dde3', or: '#ffc93a' };
@@ -60,7 +62,7 @@ function dessiner(c: HTMLCanvasElement, m: Moteur) {
     x.stroke();
   }
   const r = Math.max(4, e * 1.6);
-  const ordre: ElementCarte['type'][] = ['arme', 'munitions', 'largage', 'moto', 'coffre', 'civil', 'otage', 'allie', 'ennemi', 'objectif', 'joueur'];
+  const ordre: ElementCarte['type'][] = ['arme', 'munitions', 'largage', 'moto', 'vehicule', 'poste', 'coffre', 'civil', 'otage', 'allie', 'ennemi', 'objectif', 'joueur'];
   const tries = [...d.elements].sort((a, b) => ordre.indexOf(a.type) - ordre.indexOf(b.type));
   for (const el of tries) {
     const leg = LEGENDE.find((l) => l.type === el.type)!;

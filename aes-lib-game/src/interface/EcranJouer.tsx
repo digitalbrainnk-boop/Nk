@@ -113,6 +113,15 @@ export function EcranJouer() {
         >
           Toutes les villes de la campagne
         </button>
+        <button
+          className="bouton"
+          onClick={() => {
+            sonClic();
+            naviguer('repos');
+          }}
+        >
+          Base avancée (repos)
+        </button>
       </div>
 
       <section className="carte-ui" style={{ marginTop: 10 }}>

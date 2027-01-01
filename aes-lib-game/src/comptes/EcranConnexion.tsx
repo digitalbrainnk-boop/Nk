@@ -5,7 +5,10 @@ import { chargerSauvegarde, enregistrerSauvegarde } from './sauvegarde';
 import { dataUrlVersBlob, ecrirePhoto } from './photos';
 import { messageRadio } from '../sons/repliques';
 import { sonClic, sonErreur, sonRadio } from '../sons/audio';
-import { Embleme, lireFichierTexte } from '../interface/Composants';
+import { lireFichierTexte } from '../interface/Composants';
+import { BRAISES, FondAnime } from '../interface/EcranMenu';
+import { gradePourXp } from './grades';
+import './connexion.css';
 import { IconeTelecharger } from '../interface/Icones';
 
 type Mode = 'connexion' | 'creation';
@@ -69,93 +72,132 @@ export function EcranConnexion({ onConnecte, notifier }: { onConnecte: (c: Compt
   }
 
   const typePin = clavierChiffres ? 'numeric' : 'text';
+  const changerMode = (m: Mode) => {
+    sonClic();
+    setMode(m);
+    setErreur(null);
+    if (m === 'creation') setPseudo('');
+    else setPseudo(comptes[0]?.pseudo ?? '');
+  };
   return (
-    <div className="ecran" style={{ maxWidth: 520 }}>
-      <div className="menu-titre">
-        <Embleme taille={96} />
-        <h1>AES LIB GAME</h1>
-        <div className="sous-titre">Force commune · reconquête</div>
-      </div>
-
-      <div className="onglets" role="tablist" style={{ justifyContent: 'center', marginBottom: 12 }}>
-        <button role="tab" className="onglet" aria-selected={mode === 'connexion'} onClick={() => (sonClic(), setMode('connexion'), setErreur(null))}>
-          Connexion
-        </button>
-        <button role="tab" className="onglet" aria-selected={mode === 'creation'} onClick={() => (sonClic(), setMode('creation'), setErreur(null))}>
-          Créer un compte
-        </button>
-      </div>
-
-      <form className="carte-ui colonne" onSubmit={valider}>
-        {mode === 'connexion' && comptes.length > 0 ? (
-          <div>
-            <span className="etiquette">Comptes sur ce téléphone</span>
-            <div className="ligne">
-              {comptes.map((c) => (
-                <button type="button" key={c.id} className="onglet" aria-selected={c.pseudo === pseudo} onClick={() => setPseudo(c.pseudo)}>
-                  {c.pseudo}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {mode === 'connexion' && comptes.length === 0 ? <p className="info">Aucun compte sur ce téléphone : crée-en un, ou importe une sauvegarde.</p> : null}
-
-        <div>
-          <label className="etiquette" htmlFor="pseudo">
-            Pseudo ({PSEUDO_MIN} caractères minimum)
-          </label>
-          <input id="pseudo" className="champ" value={pseudo} onChange={(e) => setPseudo(e.target.value)} autoComplete="username" maxLength={20} required />
+    <div className="accueil connexion-cod">
+      <div className="accueil-scene">
+        <FondAnime anime />
+        <div className="connexion-ombre" aria-hidden="true" />
+        <div className="accueil-braises" aria-hidden="true">
+          {BRAISES.map((b, i) => (
+            <i key={i} style={{ left: `${b.gauche}%`, animationDelay: `${b.retard}s`, animationDuration: `${b.duree}s`, width: b.taille, height: b.taille }} />
+          ))}
         </div>
-        <div>
-          <label className="etiquette" htmlFor="pin">
-            Code PIN ({PIN_MIN} caractères minimum)
-          </label>
-          <div className="ligne" style={{ flexWrap: 'nowrap' }}>
-            <input
-              id="pin"
-              className="champ"
-              type="password"
-              inputMode={typePin}
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              autoComplete={mode === 'creation' ? 'new-password' : 'current-password'}
-              maxLength={32}
-              required
-            />
-            <button type="button" className="bouton" onClick={() => setClavierChiffres(!clavierChiffres)} aria-label="Changer de clavier">
-              {clavierChiffres ? 'ABC' : '123'}
+
+        <div className="connexion-logo">
+          <img src="./assets/intro/logo.webp" alt="AES LIB GAME" draggable={false} />
+          <div className="accueil-logo-reflet" aria-hidden="true" style={{ WebkitMaskImage: 'url(./assets/intro/logo.webp)', maskImage: 'url(./assets/intro/logo.webp)' }} />
+          <div className="connexion-devise">Force commune · Reconquête</div>
+        </div>
+
+        <section className="connexion-panneau" aria-label="Connexion">
+          <div className="connexion-onglets" role="tablist">
+            <button role="tab" aria-selected={mode === 'connexion'} onClick={() => changerMode('connexion')}>
+              Connexion
+            </button>
+            <button role="tab" aria-selected={mode === 'creation'} onClick={() => changerMode('creation')}>
+              Créer un compte
             </button>
           </div>
-        </div>
-        {mode === 'creation' ? (
-          <div>
-            <label className="etiquette" htmlFor="pin2">
-              Confirme le code PIN
-            </label>
-            <input id="pin2" className="champ" type="password" inputMode={typePin} value={pin2} onChange={(e) => setPin2(e.target.value)} autoComplete="new-password" maxLength={32} required />
-            <p className="tres-petit texte-2">Ton code PIN n'est jamais enregistré en clair : seule une empreinte chiffrée est gardée sur ce téléphone.</p>
-          </div>
-        ) : null}
-        {erreur ? (
-          <p className="erreur" role="alert">
-            {erreur}
-          </p>
-        ) : null}
-        <button className="bouton principal plein" type="submit" disabled={enCours}>
-          {enCours ? 'Vérification…' : mode === 'creation' ? 'Créer mon compte' : 'Me connecter'}
-        </button>
-      </form>
 
-      <div className="carte-ui" style={{ marginTop: 12 }}>
-        <div className="titre-section">Changer de téléphone</div>
-        <p className="petit texte-2">Tu as exporté ta sauvegarde depuis ton profil ? Importe le fichier ici pour retrouver ton compte.</p>
-        <input ref={fichier} type="file" accept=".json,application/json" className="cache" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
-        <button className="bouton plein" onClick={() => fichier.current?.click()}>
-          <IconeTelecharger width={20} /> Importer un compte
-        </button>
+          <form className="connexion-formulaire" onSubmit={valider}>
+            {mode === 'connexion' ? (
+              comptes.length ? (
+                <div className="connexion-soldats" role="radiogroup" aria-label="Soldat">
+                  {comptes.map((c) => {
+                    const g = gradePourXp(chargerSauvegarde(c.id).xp);
+                    return (
+                      <button
+                        type="button"
+                        role="radio"
+                        key={c.id}
+                        aria-checked={c.pseudo === pseudo}
+                        className="connexion-soldat"
+                        onClick={() => {
+                          sonClic();
+                          setPseudo(c.pseudo);
+                        }}
+                      >
+                        <span className="connexion-insigne" aria-hidden="true">
+                          {c.pseudo.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="connexion-nom">
+                          <strong>{c.pseudo}</strong>
+                          <small>{g.nom}</small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="connexion-vide">Aucun soldat sur ce téléphone.</p>
+              )
+            ) : (
+              <label className="connexion-champ">
+                <span>Nom de code</span>
+                <input id="pseudo" value={pseudo} onChange={(e) => setPseudo(e.target.value)} autoComplete="username" maxLength={20} placeholder={`${PSEUDO_MIN} caractères minimum`} required />
+              </label>
+            )}
+
+            {mode === 'creation' || comptes.length ? (
+              <>
+                <label className="connexion-champ">
+                  <span>Code PIN{mode === 'creation' ? ` (${PIN_MIN} caractères min.)` : ''}</span>
+                  <span className="connexion-pin">
+                    <input
+                      id="pin"
+                      type="password"
+                      inputMode={typePin}
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value)}
+                      autoComplete={mode === 'creation' ? 'new-password' : 'current-password'}
+                      maxLength={32}
+                      placeholder="• • • •"
+                      required
+                    />
+                    <button type="button" onClick={() => setClavierChiffres(!clavierChiffres)} aria-label="Changer de clavier">
+                      {clavierChiffres ? 'ABC' : '123'}
+                    </button>
+                  </span>
+                </label>
+                {mode === 'creation' ? (
+                  <label className="connexion-champ">
+                    <span>Confirmer le PIN</span>
+                    <input id="pin2" type="password" inputMode={typePin} value={pin2} onChange={(e) => setPin2(e.target.value)} autoComplete="new-password" maxLength={32} placeholder="• • • •" required />
+                  </label>
+                ) : null}
+                {erreur ? (
+                  <p className="connexion-erreur" role="alert">
+                    {erreur}
+                  </p>
+                ) : null}
+                <button className="bouton principal connexion-entrer" type="submit" disabled={enCours}>
+                  {enCours ? 'Vérification…' : mode === 'creation' ? 'S’enrôler' : 'Entrer en service'}
+                </button>
+                <p className="connexion-securite">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" />
+                  </svg>
+                  PIN chiffré, jamais gardé en clair
+                </p>
+              </>
+            ) : null}
+          </form>
+
+          <input ref={fichier} type="file" accept=".json,application/json" className="cache" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
+          <button type="button" className="connexion-importer" onClick={() => (sonClic(), fichier.current?.click())}>
+            <IconeTelecharger width={16} /> Importer un compte (changement de téléphone)
+          </button>
+        </section>
+
+        <p className="connexion-fiction">Fiction dans un futur proche · personnages et événements inventés</p>
       </div>
-      <p className="avertissement-fiction">Fiction dans un futur proche. Personnages, organisations et événements inventés.</p>
     </div>
   );
 }
